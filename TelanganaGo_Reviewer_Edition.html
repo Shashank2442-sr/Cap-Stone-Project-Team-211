@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>TelanganaGo — బస్సు ట్రాకర్</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css"/>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
+<style>
+:root{
+  --bg:#f0f4f8;--bg2:#ffffff;--bd:#dde3ec;--s:#f7f9fc;--s2:#eef1f6;
+  --ac:#0d6efd;--ac2:#198754;--a3:#fd7e14;--dg:#dc3545;--tx:#1a2332;--mu:#6c7a8d;
+  --r:12px;--shadow:0 2px 12px rgba(0,0,0,0.08);--shadow2:0 4px 24px rgba(0,0,0,0.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:flex;flex-direction:column;font-size:15px}
+.tel{font-family:'Noto Sans Telugu','Inter',sans-serif}
+
+/* ── NAV ── */
+nav{flex-shrink:0;background:#fff;border-bottom:2px solid var(--ac);box-shadow:var(--shadow);z-index:1000}
+.nav-inner{padding:0 16px;height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nb{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.bico{width:40px;height:40px;background:linear-gradient(135deg,#0d6efd,#0dcaf0);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 2px 8px rgba(13,110,253,0.25)}
+.bnm{font-weight:700;font-size:1.2rem;color:var(--tx)}.bnm span{color:var(--ac)}
+.nrb{flex:1;display:flex;align-items:center;gap:8px;max-width:640px}
+.nrb label{font-size:0.75rem;font-weight:600;color:var(--mu);white-space:nowrap}
+.rsel{flex:1;padding:8px 32px 8px 12px;background:#fff;border:1.5px solid var(--bd);border-radius:8px;color:var(--tx);font-family:'Inter','Noto Sans Telugu',sans-serif;font-size:0.88rem;font-weight:500;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c7a8d' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-color:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.06);transition:border-color 0.2s}
+.rsel:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,110,253,0.12)}
+.swpb{width:36px;height:36px;flex-shrink:0;background:#fff;border:1.5px solid var(--bd);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ac);font-size:1.1rem;transition:all 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.swpb:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bfnd{padding:8px 18px;background:var(--ac);border:none;border-radius:8px;font-family:'Inter';font-size:0.9rem;font-weight:600;color:#fff;cursor:pointer;transition:all 0.2s;flex-shrink:0;box-shadow:0 2px 8px rgba(13,110,253,0.3);display:flex;align-items:center;gap:6px}
+.bfnd:hover{background:#0b5ed7;box-shadow:0 4px 12px rgba(13,110,253,0.4);transform:translateY(-1px)}
+.nrgt{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ldot-wrap{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#e8f5e9;border:1.5px solid #a5d6a7;border-radius:20px}
+.ldot{width:8px;height:8px;border-radius:50%;background:#198754;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.35}}
+.ltxt{font-size:0.72rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#198754}
+.clk{font-family:'Inter';font-size:0.85rem;font-weight:600;color:var(--mu);background:var(--s2);padding:5px 10px;border-radius:6px;border:1px solid var(--bd)}
+.lang-toggle{display:flex;background:var(--s2);border:1.5px solid var(--bd);border-radius:8px;overflow:hidden}
+.lang-btn{padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--mu);transition:all 0.15s;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.lang-btn.on{background:var(--ac);color:#fff}
+.blgt{padding:7px 13px;background:#fff;border:1.5px solid var(--bd);border-radius:8px;font-family:'Inter','Noto Sans Telugu',sans-serif;font-size:0.82rem;font-weight:600;color:var(--dg);cursor:pointer;transition:all 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.blgt:hover{background:var(--dg);color:#fff;border-color:var(--dg)}
+
+/* ── APP BODY ── */
+.app{flex:1;display:flex;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sb{width:340px;flex-shrink:0;background:#fff;border-right:1.5px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;box-shadow:2px 0 8px rgba(0,0,0,0.04)}
+.ss{display:flex;gap:0;border-bottom:1.5px solid var(--bd);background:var(--s)}
+.ssi{flex:1;padding:10px 8px;border-right:1px solid var(--bd);text-align:center}
+.ssi:last-child{border-right:none}
+.ssv{font-weight:700;font-size:1.1rem;color:var(--ac)}
+.ssl{font-size:0.65rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--mu);margin-top:2px}
+.sbts{display:flex;border-bottom:1.5px solid var(--bd);flex-shrink:0}
+.sbt{flex:1;padding:11px 8px;font-size:0.78rem;font-weight:600;text-align:center;color:var(--mu);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;background:none;border-top:none;border-left:none;border-right:none;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.sbt.on{color:var(--ac);border-bottom-color:var(--ac);background:#f0f6ff}
+.tbp{display:none;flex-direction:column;flex:1;overflow:hidden}
+.tbp.on{display:flex}
+.ssbx{padding:10px 12px;border-bottom:1px solid var(--bd);flex-shrink:0}
+.ssrch{width:100%;padding:9px 14px;border:1.5px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);font-family:'Inter','Noto Sans Telugu',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.05)}
+.ssrch::placeholder{color:var(--mu)}
+.ssrch:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,110,253,0.1)}
+.bl{flex:1;overflow-y:auto}
+.bl::-webkit-scrollbar{width:4px}
+.bl::-webkit-scrollbar-thumb{background:#cbd5e0;border-radius:4px}
+.bi{padding:13px 14px;border-bottom:1px solid var(--bd);cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:12px}
+.bi:hover{background:#f0f6ff}
+.bi.on{background:#e8f0fe;border-left:4px solid var(--ac);padding-left:10px}
+.bav{width:42px;height:42px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,#e8f0fe,#dbeafe);border:1.5px solid #bfdbfe;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.bi.on .bav{background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
+.bin{flex:1;min-width:0}
+.bnum{font-weight:700;font-size:0.92rem;color:var(--tx)}
+.bnum span{color:var(--ac)}
+.brn{font-size:0.75rem;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.bdc{font-size:0.68rem;color:#94a3b8;margin-top:1px}
+.brt{text-align:right;flex-shrink:0}
+.bst{font-size:0.68rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px}
+.bst.moving{background:#dcfce7;color:#166534}
+.bst.stopped{background:#fef9c3;color:#854d0e}
+.bst.delayed{background:#fee2e2;color:#991b1b}
+.ob{display:flex;align-items:center;gap:5px;margin-top:5px;justify-content:flex-end}
+.obt{width:44px;height:5px;background:var(--s2);border-radius:3px;overflow:hidden}
+.obf{height:100%;border-radius:3px;transition:width 0.5s}
+.obn{font-size:0.68rem;font-weight:600;color:var(--mu)}
+
+/* ── DETAIL PANEL ── */
+.ds{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ds::-webkit-scrollbar{width:4px}
+.ds::-webkit-scrollbar-thumb{background:#cbd5e0;border-radius:4px}
+.nsl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mu);text-align:center;padding:24px}
+.nslico{font-size:3rem;opacity:0.3}
+.nsltx{font-size:0.9rem;line-height:1.6;font-family:'Noto Sans Telugu','Inter',sans-serif}
+
+.dc{background:#fff;border:1.5px solid var(--bd);border-radius:var(--r);padding:15px;box-shadow:var(--shadow)}
+.dct{font-size:0.72rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--mu);margin-bottom:10px;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.pr{display:flex;align-items:flex-end;gap:8px;margin-bottom:10px}
+.pbig{font-weight:700;font-size:3.2rem;line-height:1;transition:color 0.4s}
+.pof{font-size:1rem;color:var(--mu);margin-bottom:6px;font-weight:500}
+.pt{height:10px;background:var(--s2);border-radius:10px;overflow:hidden;margin-bottom:8px;border:1px solid var(--bd)}
+.pf{height:100%;border-radius:10px;transition:width 0.6s,background 0.4s}
+.cbdg{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;font-size:0.72rem;font-weight:700;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.cl{background:#dcfce7;color:#166534;border:1px solid #a7f3d0}
+.cm{background:#fef9c3;color:#854d0e;border:1px solid #fde68a}
+.ch{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.sg{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
+.se{aspect-ratio:1;border-radius:3px;background:var(--s2);border:1px solid #e2e8f0}
+.se.oc{background:#bfdbfe;border-color:#93c5fd}
+.se.oc.hi{background:#fca5a5;border-color:#f87171}
+.t2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.itl{background:#fff;border:1.5px solid var(--bd);border-radius:9px;padding:12px 13px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.itll{font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--mu);margin-bottom:4px;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.itlv{font-weight:700;font-size:0.95rem;color:var(--tx)}
+.itls{font-size:0.7rem;color:var(--mu);margin-top:2px}
+.stl{display:flex;flex-direction:column}
+.str{display:flex;gap:10px;align-items:flex-start}
+.stsp{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.stc{width:14px;height:14px;border-radius:50%;border:2px solid var(--bd);background:#fff;flex-shrink:0;transition:all 0.3s}
+.stc.dn{background:#198754;border-color:#198754}
+.stc.nw{background:var(--ac);border-color:var(--ac);animation:blink 1.5s infinite;box-shadow:0 0 0 4px rgba(13,110,253,0.15)}
+.stln{width:2px;flex:1;min-height:18px;background:#e2e8f0;margin:2px 0}
+.stln.dn{background:#a7f3d0}
+.stb{padding-bottom:12px}
+.stn{font-size:0.85rem;font-weight:600;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.stn.dn{color:var(--mu)}.stn.nw{color:var(--ac)}
+.std{font-size:0.7rem;color:var(--mu);margin-top:2px}
+
+/* ── MAP ── */
+.mw{flex:1;position:relative}
+#map{width:100%;height:100%}
+.leaflet-container{background:#e8eef6!important}
+.mol{position:absolute;z-index:500}
+.rib{top:12px;left:12px;background:#fff;border:1.5px solid var(--bd);border-radius:10px;padding:12px 15px;box-shadow:var(--shadow2);min-width:200px;display:none;pointer-events:all}
+.ribt{font-weight:700;font-size:1rem;color:var(--ac);font-family:'Noto Sans Telugu','Inter',sans-serif}
+.ribs{font-size:0.78rem;color:var(--mu);margin-top:3px}
+.ribb{font-size:0.8rem;color:var(--tx);margin-top:6px;font-weight:500}
+.mleg{bottom:20px;right:12px;background:#fff;border:1.5px solid var(--bd);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);pointer-events:none}
+.mlt{font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--mu);margin-bottom:7px;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.mlr{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:0.78rem;color:var(--tx)}
+.mld{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* ── LOGIN ── */
+.ls{position:fixed;inset:0;z-index:9000;background:linear-gradient(135deg,#e8f4fd 0%,#f0f9f4 50%,#fef9e7 100%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lsbg{position:absolute;inset:0;background-image:radial-gradient(circle at 1px 1px,#cbd5e0 1px,transparent 0);background-size:32px 32px;opacity:0.4}
+.lbx{position:relative;width:440px;max-width:calc(100vw - 28px)}
+.lhr{text-align:center;margin-bottom:28px}
+.lhico{font-size:3.5rem;margin-bottom:12px;display:block}
+.ltt{font-weight:700;font-size:2.2rem;color:var(--tx);line-height:1.2}
+.ltt span{color:var(--ac)}
+.lsb{font-size:0.9rem;color:var(--mu);margin-top:8px;line-height:1.5;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.gc{background:#fff;border:1.5px solid var(--bd);border-radius:16px;padding:28px;box-shadow:var(--shadow2)}
+.fl{font-size:0.78rem;font-weight:600;color:var(--tx);margin-bottom:7px;display:block;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.fg{margin-bottom:16px}
+.iw{display:flex;background:#fff;border:1.5px solid var(--bd);border-radius:9px;overflow:hidden;transition:border-color 0.2s,box-shadow 0.2s}
+.iw:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,110,253,0.12)}
+.ip{padding:0 13px;display:flex;align-items:center;font-weight:600;font-size:0.88rem;color:var(--ac);border-right:1.5px solid var(--bd);background:var(--s);white-space:nowrap}
+.iw input{flex:1;padding:11px 13px;border:none;background:transparent;font-size:1rem;font-weight:500;color:var(--tx);outline:none;font-family:'Inter'}
+.iw input::placeholder{color:#aab}
+.rsl2{width:100%;padding:11px 13px;border:1.5px solid var(--bd);border-radius:9px;background:#fff;font-family:'Noto Sans Telugu','Inter',sans-serif;font-size:0.9rem;font-weight:500;color:var(--tx);outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c7a8d' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-color:#fff;padding-right:32px;transition:border-color 0.2s}
+.rsl2:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,110,253,0.12)}
+.bg{width:100%;padding:13px;background:var(--ac);border:none;border-radius:9px;font-family:'Noto Sans Telugu','Inter',sans-serif;font-size:0.95rem;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;box-shadow:0 3px 12px rgba(13,110,253,0.3)}
+.bg:hover:not(:disabled){background:#0b5ed7;transform:translateY(-1px);box-shadow:0 5px 16px rgba(13,110,253,0.4)}
+.bg:disabled{opacity:0.5;cursor:not-allowed}
+.oi{width:100%;padding:16px;border:1.5px solid var(--bd);border-radius:9px;text-align:center;font-family:'Inter';font-size:2rem;font-weight:700;letter-spacing:0.5em;color:var(--ac);background:#fff;outline:none;margin-bottom:13px;transition:border-color 0.2s}
+.oi:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,110,253,0.12)}
+.ti{margin-top:10px;padding:10px 13px;border-radius:8px;font-size:0.84rem;font-weight:500;display:none;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.ti.err{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;display:block}
+.ti.ok{background:#dcfce7;color:#166534;border:1px solid #a7f3d0;display:block}
+.sp{width:18px;height:18px;border:2.5px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ott{text-align:center;font-size:0.8rem;color:var(--mu);margin-top:10px;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.ott strong{color:var(--ac);font-weight:700}
+.dv{display:flex;align-items:center;gap:10px;margin:18px 0}
+.dv::before,.dv::after{content:'';flex:1;height:1px;background:var(--bd)}
+.dv span{font-size:0.72rem;font-weight:600;letter-spacing:0.08em;color:var(--mu);text-transform:uppercase;white-space:nowrap;font-family:'Noto Sans Telugu','Inter',sans-serif}
+.hid{display:none!important}
+#lo{position:fixed;inset:0;background:rgba(255,255,255,0.85);backdrop-filter:blur(8px);z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.lr{width:44px;height:44px;border:3px solid #bfdbfe;border-top-color:var(--ac);border-radius:50%;animation:spin 0.9s linear infinite}
+.lt{font-size:0.85rem;font-weight:600;color:var(--mu);font-family:'Noto Sans Telugu','Inter',sans-serif}
+
+/* Leaflet overrides */
+.lttd{background:#fff!important;border:1.5px solid var(--bd)!important;color:var(--tx)!important;font-family:'Noto Sans Telugu','Inter',sans-serif!important;border-radius:8px!important;padding:8px 11px!important;box-shadow:var(--shadow2)!important;font-size:0.82rem!important}
+.lttd::before{display:none}
+.leaflet-control-zoom a{background:#fff!important;border-color:var(--bd)!important;color:var(--ac)!important;font-weight:700;box-shadow:var(--shadow)!important}
+.leaflet-control-zoom a:hover{background:#e8f0fe!important}
+.leaflet-control-attribution{background:rgba(255,255,255,0.85)!important;color:#888!important;font-size:0.6rem!important}
+@media(max-width:900px){.nav-inner{height:auto;flex-wrap:wrap;padding:10px}.nrb{order:3;flex-basis:100%;max-width:none}.rsel{min-width:0}.nrgt{margin-left:auto}.clk{display:none}.sb{width:40%;min-width:240px}}
+@media(max-width:600px){.app{flex-direction:column}.sb{width:100%;min-width:0;height:48%;border-right:0}.mw{min-height:0}.nrb{flex-wrap:wrap}.rsel{flex:1 1 30%}.mleg{display:none}.ls{overflow:auto;justify-content:flex-start;padding:24px 0}.ldot-wrap{display:none}.iw input{min-width:0}}
+
+.base-control{position:absolute;top:12px;right:12px;z-index:650;background:#fff;padding:9px 12px;border-radius:9px;box-shadow:0 2px 10px #0002;max-width: min(290px, 90%);font-size:12px}.base-control label{display:block;font-weight:600;margin-bottom:5px}.base-control select,.base-control button{font:inherit;padding:5px;border:1px solid var(--bd);border-radius:5px;background:#fff}.base-control button{margin-left:5px;cursor:pointer;color:var(--ac)}#baseStatus{margin-top:5px;color:var(--mu);line-height:1.4}.nrb{min-width:0}.rsel{min-width:0}.mw{min-width:0}@media(max-width:1200px){.nav-inner{height:auto;flex-wrap:wrap;padding:10px 16px}.nrb{order:3;flex-basis:100%;max-width:none}.nrgt{margin-left:auto}}
+
+#baseStatus a{color:var(--ac)}.leaflet-maplibre-gl{pointer-events:none}.leaflet-control-attribution{max-width:100%;white-space:normal}.base-control{max-width:min(310px,90%)}
+.fare-tag{font-size:.78rem;font-weight:700;color:#198754;margin-top:5px;line-height:1.3}
+.fare-note{font-size:.72rem;color:var(--mu);line-height:1.5;margin-top:5px}
+.fare-card{background:#f0faf4;border-color:#b7e4c7}
+.fare-value{font-size:1.65rem;font-weight:700;color:#198754}
+#fareSummary{flex-shrink:0;padding:9px 13px;background:#f0faf4;border-bottom:1px solid #b7e4c7;line-height:1.4}
+#fareSummaryTitle{font-size:.8rem;font-weight:600;color:var(--tx)}
+#fareSummaryValue{font-size:1rem;font-weight:700;color:#198754}
+#rib{max-width:min(330px,calc(100% - 24px))}
+
+.list-note{padding:8px 12px;background:var(--s);color:var(--mu);font-size:.72rem;border-bottom:1px solid var(--bd)}
+.clear-journey{background:none;color:var(--ac);border:0;cursor:pointer;font-weight:600;font-size:.75rem;margin-top:4px;text-decoration:underline}
+/* Reviewer edition — cohesive teal, ink and warm neutral visual system */
+:root{--bg:#eef3f1;--bg2:#fff;--bd:#dce5e3;--s:#f5f8f7;--s2:#e8efed;--ac:#087f73;--ac2:#147b51;--a3:#a96519;--dg:#be434b;--tx:#142d2b;--mu:#59716e;--r:16px;--shadow:0 4px 14px #143c3210;--shadow2:0 14px 40px #143c3220}
+body{font-family:Inter,'Noto Sans Telugu',system-ui,sans-serif;line-height:1.5;background:var(--bg);height:100dvh}button,input,select{font-family:inherit!important}button:focus-visible,select:focus-visible,input:focus-visible,.bi:focus-visible{outline:3px solid #39b9a5;outline-offset:3px}button{transition:background .18s,color .18s,box-shadow .18s,transform .18s}button:active{transform:translateY(1px)}.eyebrow{font-size:10px;font-weight:750;letter-spacing:.13em;color:var(--ac);line-height:1.5}.brand-mark{display:inline-grid;place-items:center;background:#8be8cd;color:#113d35;width:43px;height:43px;border-radius:13px;flex-shrink:0}.brand-mark svg,.bico svg{width:26px;height:26px}
+/* Login */
+.ls{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);padding:18px;gap:0;background:#f5f8f7;align-items:stretch;justify-content:stretch;overflow:auto;min-height:100dvh}.hero{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:22px;background:radial-gradient(ellipse at 90% 20%,#216354 0%,transparent 60%),linear-gradient(155deg,#153f38,#0c2e2b);border-radius:24px;padding:clamp(24px,4vw,60px);color:#f6fffb;overflow:hidden;min-height:0}.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}.hero-brand{display:flex;align-items:center;gap:0;font-size:24px;font-weight:750;letter-spacing:-1px;white-space:nowrap}.hero-brand .brand-mark{margin-right:11px}.hero-brand>span:last-child{color:#84e5ca}.hero-chip{font-size:9px;font-weight:650;letter-spacing:.10em;border:1px solid #92d8c34a;padding:7px 10px;border-radius:30px;color:#bce5d9;white-space:nowrap}.hero-copy .eyebrow{color:#8be8cd;letter-spacing:.17em;margin-bottom:13px}.hero-copy h2{font-size:clamp(36px,4.2vw,66px);font-weight:750;letter-spacing:-.045em;line-height:1.08;white-space:pre-line}.hero-copy p{font-size:clamp(14px,1.3vw,17px);line-height:1.75;color:#bfdcd5;max-width:470px;margin-top:18px}.hero-art{position:relative;border:1px solid #c6fff01d;border-radius:20px;background:#092c2855;padding:9px;max-height:280px}.hero-art svg{display:block;width:100%;max-height:235px}.art-caption{text-align:right;color:#9abeb7;font-size:10px;margin-right:6px}.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #a5d7cb3a;padding-top:20px;gap:12px}.hero-stats>div+div{border-left:1px solid #a5d7cb3a;padding-left:18px}.hero-stats strong{font-size:clamp(25px,3vw,40px);letter-spacing:-.05em;display:block;line-height:1.2;font-variant-numeric:tabular-nums}.hero-stats span{color:#afd2c8;font-size:12px}.hero-bottom{color:#98bcb3;font-size:11px;line-height:1.5}.login-side{display:flex;flex-direction:column;align-items:center;padding:24px clamp(20px,4vw,65px);min-width:0;justify-content:space-between;gap:24px}.login-top{width:100%;display:flex;justify-content:flex-end;align-items:center}.small-brand{display:none}.lbx{width:100%;max-width:440px;margin:auto 0;position:relative}.lhr{text-align:left;margin:0 0 24px}.lhr .eyebrow{margin-bottom:10px}.ltt{font-size:clamp(30px,3.2vw,44px);letter-spacing:-.045em;line-height:1.18}.lsb{font-size:14px;line-height:1.7;color:var(--mu);margin-top:10px}.gc{padding:24px;border-radius:20px;border:1px solid var(--bd);box-shadow:var(--shadow);background:#fff}.fl{font-size:12px;font-weight:650}.fg{margin-bottom:18px}.iw,.rsl2,.oi{border:1px solid #d7e3df;border-radius:11px;background:#f9fbfa}.iw input{min-width:0;font-size:14px;padding:14px 12px}.ip{background:#eef6f2;font-size:13px;border-color:#d7e3df}.rsl2{padding:13px 34px 13px 12px;font-size:14px}.bg{background:var(--ac);border-radius:11px;padding:14px;box-shadow:0 5px 12px #087f7325;font-size:14px}.bg:hover:not(:disabled){background:#066b61;box-shadow:0 7px 15px #087f7335}.demo-box{border:1px dashed #b8d3ca;background:#edf5f1;padding:17px 19px;margin-top:18px;border-radius:15px}.demo-heading{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;gap:8px}.demo-pill{font-size:9px;letter-spacing:.08em;color:#087f73;background:#d9ebe4;padding:4px 8px;border-radius:20px}.demo-box p{font-size:12px;line-height:1.6;color:var(--mu);margin:7px 0 12px}.demo-launch{display:flex;justify-content:space-between;align-items:center;border:1px solid #c2d9d2;background:white;border-radius:9px;padding:10px 12px;width:100%;color:var(--ac);font-size:12px;font-weight:700;cursor:pointer}.demo-launch:hover{background:#dff3eb}.login-footer{font-size:11px;color:var(--mu);text-align:center}.lang-toggle{padding:3px;border:1px solid var(--bd);background:#eaf0ed;border-radius:10px}.lang-btn{padding:7px 12px;border-radius:7px}.lang-btn.on{background:white;box-shadow:0 1px 5px #153f3817;color:var(--ac)}
+/* Dashboard */
+#ma{height:100dvh!important}nav{border-bottom:1px solid var(--bd);box-shadow:none;background:#fff}.nav-inner{height:69px;padding:0 25px;gap:14px;flex-wrap:nowrap}.nb{gap:11px}.bico{background:#087f73;box-shadow:none;color:#fff;width:44px;height:44px;border-radius:12px}.bnm{font-size:22px;letter-spacing:-.055em;line-height:1.1;display:block}.brand-sub{font-size:10px;color:var(--mu);font-weight:500;letter-spacing:.04em;margin-top:4px}.nrgt{margin-left:auto;gap:12px}.ldot-wrap{border:1px solid #e9d5ae;background:#fff6e5;padding:6px 11px}.ldot{background:#bc862a;animation:none}.ltxt{color:#90611b;font-size:10px}.clk{background:transparent;border:0;font-variant-numeric:tabular-nums}.blgt{border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:9px 13px;box-shadow:none}.blgt:hover{background:#fff1f1;color:var(--dg);border-color:#f4c9cd}.journey-bar{display:flex;align-items:center;gap:25px;padding:15px 25px;border-top:1px solid #edf2f0;background:#fbfdfc}.journey-heading{min-width:175px}.journey-heading strong{font-size:15px;line-height:1.35;display:block;margin-top:4px}.nrb{max-width:none;flex:1;order:0;gap:12px}.nrb label{font-size:12px;color:var(--tx)}.rsel{height:44px;border-radius:10px;border:1px solid var(--bd);box-shadow:none;font-size:13px;padding-left:12px}.swpb{width:40px;height:40px;border:1px solid var(--bd);box-shadow:none;border-radius:10px}.bfnd{height:44px;border-radius:10px;background:var(--ac);box-shadow:0 4px 10px #087f7325;padding:0 22px;font-size:13px}.bfnd:hover{background:#066b61;box-shadow:0 5px 14px #087f7330}.app{padding:16px;gap:16px;min-height:0}.sb{width:390px;min-width:0;max-width:42%;border:1px solid var(--bd);border-radius:19px;box-shadow:var(--shadow);overflow:hidden}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 17px 11px}.section-heading h2,.map-heading h2{font-size:21px;letter-spacing:-.035em;line-height:1.2;margin-top:3px}.district-tag{font-size:11px;color:var(--ac);font-weight:650;background:#e6f4ee;border-radius:20px;padding:6px 9px;white-space:nowrap}.ss{margin:0 12px;gap:7px;border:0;background:transparent}.ssi{background:#f4f8f6;border:1px solid #e5eeea!important;border-radius:11px;text-align:left;padding:11px 9px;min-width:0}.ssv{font-size:19px;letter-spacing:-.05em;line-height:1.2;font-variant-numeric:tabular-nums}.ssl{font-size:9px;letter-spacing:.02em;margin-top:5px;line-height:1.25}#roleNotice{padding:9px 16px!important;font-size:11px!important}#fareSummary{margin:0 12px 12px;border:1px solid #c8e3d6;background:linear-gradient(120deg,#e5f5ee,#f8fcf9);border-radius:12px;padding:11px 13px}#fareSummaryTitle{font-size:12px;font-weight:650}#fareSummaryValue{font-size:19px;letter-spacing:-.025em;margin-top:3px;color:#147b51}.fare-note{font-size:10px;line-height:1.4}.clear-journey{font-size:11px}.sbts{margin:0 12px;gap:3px;border:0;padding:3px;background:#edf3f0;border-radius:10px}.sbt{border:0;border-radius:8px;padding:9px 5px;white-space:nowrap;font-size:12px}.sbt.on{background:#fff;box-shadow:0 1px 5px #183b3218;color:var(--ac)}.ssbx{border:0;padding:12px 12px 6px}.ssrch{background:#f8faf9;border:1px solid var(--bd);box-shadow:none;border-radius:10px;font-size:13px}.bl{padding:0 12px 12px;min-height:0}.list-note{border:0;padding:7px 3px;background:transparent;font-size:11px}.bi{border:1px solid #e1eae6;border-radius:13px;margin:0 0 8px;padding:12px 10px;gap:9px;background:white;box-shadow:0 2px 4px #153f3805}.bi:hover,.bi.on{background:#edf8f2;border:1px solid #9dccbc;padding:12px 10px}.bav,.bi.on .bav{background:#e2f2ec;border:1px solid #cbe6db;border-radius:10px;width:39px;height:39px}.bnum{font-size:14px}.brn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:11px;line-height:1.35}.bdc{font-size:10px;color:var(--mu)}.bst{font-size:9px;letter-spacing:0;border-radius:20px;padding:4px 7px}.fare-tag{font-size:12px;color:#147b51;margin-top:5px}.obn{font-size:10px}.ds{padding:12px;gap:10px}.dc,.itl{box-shadow:none;border:1px solid var(--bd);border-radius:12px}.dc{padding:13px}.itl{padding:11px}.fare-card{background:#eaf7ef;border-color:#c2e2ce}.dct,.itll{letter-spacing:.04em}.se.oc{background:#95d8bd;border-color:#70bfa4}.se.oc.hi{background:#f4b3aa;border-color:#e99085}.mw{border:1px solid var(--bd);border-radius:19px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;background:#fff}.map-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;min-height:65px;border-bottom:1px solid var(--bd);flex-shrink:0}.map-heading-note{font-size:11px;font-weight:600;color:var(--mu)}#map{height:auto;min-height:0;flex:1;background:#e5eeea}.leaflet-container{background:#e5eeea!important}.base-control,.rib{top:78px;border:1px solid var(--bd);border-radius:12px;background:#fffffff5;box-shadow:var(--shadow2)}.rib{min-width:0;max-width:min(280px,45%)!important;left:12px}.ribt{color:var(--ac);font-size:14px;line-height:1.35}.ribs,.ribb{font-size:11px}.base-control{right:12px;max-width:45%;font-size:11px}.base-control select{max-width:100%;font-size:11px}.mleg{border-radius:12px;box-shadow:var(--shadow2)}#mapNotice{border:1px solid var(--bd);bottom:28px!important;font-size:11px!important;max-width:calc(100% - 210px)!important}.leaflet-control-zoom a{color:var(--ac)!important}.leaflet-control-zoom a:hover{background:#e2f2ec!important}.lttd{border-radius:12px!important}.nsl{color:var(--mu)}
+@media(max-height:780px) and (min-width:901px){.hero{padding:28px;gap:12px}.hero-copy h2{font-size:clamp(34px,4vw,53px)}.hero-art svg{max-height:175px}.hero-stats{padding-top:12px}.login-side{padding:15px 32px;gap:12px}.lhr{margin-bottom:16px}.gc{padding:20px}.demo-box{margin-top:12px}.section-heading{padding-top:12px}.journey-bar{padding-top:10px;padding-bottom:10px}.app{padding:12px;gap:12px}}
+@media(max-width:1050px){.sb{width:355px;max-width:45%}.journey-heading{min-width:140px}.journey-bar{gap:14px}.nrb{gap:7px}.nrgt{gap:8px}.hero-top{gap:10px}.hero-chip{font-size:8px}.hero-stats>div+div{padding-left:10px}}
+@media(max-width:850px){.ls{display:block;padding:12px}.hero{display:none}.login-side{min-height:calc(100dvh - 24px);padding:16px 16px 20px}.login-top{justify-content:space-between;gap:8px}.small-brand{display:flex;align-items:center;gap:8px;font-weight:750;color:var(--tx);font-size:17px}.small-brand .brand-mark{width:34px;height:34px;border-radius:10px}.small-brand svg{width:21px}.lbx{margin:auto}.nav-inner{height:auto;padding:12px 15px;flex-wrap:wrap}.journey-bar{padding:12px 15px;flex-direction:column;align-items:stretch;gap:8px}.journey-heading{display:flex;align-items:baseline;gap:10px}.journey-heading strong{font-size:13px}.nrb{flex-basis:auto;flex-wrap:nowrap}.app{gap:10px;padding:10px}.sb{max-width:46%;width:330px}.ssv{font-size:16px}.ssl{font-size:8px}.ssi{padding:9px 6px}.map-heading-note{display:none}.base-control{max-width:48%}.rib{max-width:48%!important}.mleg{display:none}#mapNotice{max-width:calc(100% - 75px)!important}}
+@media(max-width:600px){#ma{height:auto!important;min-height:100dvh}body:has(#ma:not(.hid)){height:auto;overflow:auto}.nav-inner{gap:8px}.bico{width:36px;height:36px}.bnm{font-size:18px}.brand-sub{font-size:9px}.nrgt{gap:5px}.blgt{font-size:10px;padding:7px}.lang-btn{padding:5px 8px}.journey-bar{padding:10px 12px}.nrb{display:grid;grid-template-columns:auto minmax(0,1fr) 36px;gap:8px}.nrb label{grid-column:1}.nrb select{grid-column:2;width:100%;height:39px}.nrb .swpb{grid-column:3;grid-row:1/3;align-self:center;width:35px;height:35px}.bfnd{grid-column:1/-1;justify-content:center;height:40px}.app{overflow:visible;flex-direction:column;gap:10px}.sb{width:100%;max-width:none;height:480px;order:2}.mw{height:400px;min-height:400px;flex:none;order:1}.map-heading{min-height:55px;padding:10px 13px}.map-heading h2{font-size:17px}.base-control,.rib{top:65px}.base-control{max-width:48%;padding:6px}.rib{padding:9px}.section-heading h2{font-size:18px}.section-heading{padding:12px 15px 9px}.ssv{font-size:18px}.hero-copy h2{font-size:34px}.gc{padding:20px}.login-top .lang-btn{padding:7px 8px}.login-side{gap:24px}.lsb{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.map-offline{position:absolute;inset:80px 15px 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;pointer-events:none;color:var(--mu);padding:20px}.map-offline strong{font-size:18px;color:var(--tx)}.map-offline p{max-width:290px;font-size:12px;line-height:1.65}.base-control select:disabled{opacity:.6;cursor:not-allowed}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="lo" style="display:none"><div class="lr"></div><p class="lt" id="lm" data-en="Please wait…" data-te="దయచేసి వేచి ఉండండి…">Please wait…</p></div>
+
+<!-- LOGIN -->
+<div class="ls" id="lsc">
+<aside class="hero"><div class="hero-top"><div class="hero-brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="4" width="22" height="23" rx="6" stroke="currentColor" stroke-width="2"/><path d="M5 17h22M16 5v12M9 27v2m14-2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="22" r="1.6" fill="currentColor"/><circle cx="22" cy="22" r="1.6" fill="currentColor"/></svg></span> Telangana<span>Go</span></div><span class="hero-chip" data-en="SMART MOBILITY · PROJECT DEMO" data-te="స్మార్ట్ మొబిలిటీ · ప్రాజెక్ట్ డెమో">SMART MOBILITY · PROJECT DEMO</span></div><div class="hero-copy"><div class="eyebrow" data-en="CONNECTING TELANGANA" data-te="తెలంగాణను కలుపుతూ">CONNECTING TELANGANA</div><h2 data-en="Every journey.
+Better connected." data-te="ప్రతి ప్రయాణం.
+మెరుగైన అనుసంధానం.">Every journey.
+Better connected.</h2><p data-en="Plan intercity journeys, explore bus locations and estimate fares — all in one place." data-te="నగరాల మధ్య ప్రయాణాలు, బస్సు స్థానాలు, అంచనా ఛార్జీలు — అన్నీ ఒకే చోట.">Plan intercity journeys, explore bus locations and estimate fares — all in one place.</p></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 620 250" fill="none"><defs><pattern id="gridHero" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#a6dcd4" stroke-opacity=".10"/></pattern><linearGradient id="roadHero" x1="0" x2="1"><stop stop-color="#7ce6c8"/><stop offset="1" stop-color="#ffdc9a"/></linearGradient></defs><rect width="620" height="250" rx="20" fill="url(#gridHero)"/><g stroke="#78aaa6" stroke-opacity=".20" stroke-width="2"><path d="M0 65L130 105 210 60 320 115 460 35 620 95M0 215L120 175 190 220 345 180 490 230 620 170M90 0L130 105 120 175 150 250M270 0L210 60 240 145 190 220M400 0L320 115 345 180 410 250M550 0L460 35 500 130 490 230"/><path d="M0 145L240 145 500 130 620 130"/></g><path d="M70 193C140 193 142 98 220 98S305 177 377 177 438 68 548 68" stroke="#60cdb6" stroke-opacity=".16" stroke-width="22" stroke-linecap="round"/><path d="M70 193C140 193 142 98 220 98S305 177 377 177 438 68 548 68" stroke="url(#roadHero)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/><g fill="#d4fff2" stroke="#21685e" stroke-width="4"><circle cx="70" cy="193" r="9"/><circle cx="220" cy="98" r="8"/><circle cx="548" cy="68" r="9"/></g><g transform="translate(350 145)"><rect x="-16" y="-16" width="84" height="66" rx="19" fill="#0e352f" stroke="#70e0c4" stroke-opacity=".6"/><rect x="0" y="0" width="52" height="31" rx="7" fill="#75ebcb"/><rect x="6" y="5" width="12" height="10" rx="2" fill="#154a45"/><rect x="21" y="5" width="12" height="10" rx="2" fill="#154a45"/><rect x="36" y="5" width="10" height="18" rx="2" fill="#154a45"/><circle cx="11" cy="31" r="6" fill="#102e2a" stroke="#a8e6d9" stroke-width="2"/><circle cx="41" cy="31" r="6" fill="#102e2a" stroke="#a8e6d9" stroke-width="2"/></g><g fill="#d2e8e4" font-family="Inter, sans-serif" font-size="12" font-weight="600"><text x="43" y="222">HYDERABAD</text><text x="180" y="76">SIDDIPET</text><text x="505" y="45">WARANGAL</text></g></svg><div class="art-caption" data-en="Illustrative route network" data-te="నమూనా మార్గాల నెట్‌వర్క్">Illustrative route network</div></div><div class="hero-stats"><div><strong>33</strong><span data-en="Districts" data-te="జిల్లాలు">Districts</span></div><div><strong id="heroHubs">43</strong><span data-en="Major locations" data-te="ప్రధాన ప్రాంతాలు">Major locations</span></div><div><strong id="heroFleet">5,430</strong><span data-en="Demo buses" data-te="డెమో బస్సులు">Demo buses</span></div></div><div class="hero-bottom" data-en="A student-built public transport prototype · Not an official TGSRTC service" data-te="విద్యార్థుల ప్రజా రవాణా నమూనా · అధికారిక TGSRTC సేవ కాదు">A student-built public transport prototype · Not an official TGSRTC service</div></aside><main class="login-side"><div class="login-top"><span class="small-brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="4" width="22" height="23" rx="6" stroke="currentColor" stroke-width="2"/><path d="M5 17h22M16 5v12M9 27v2m14-2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="22" r="1.6" fill="currentColor"/><circle cx="22" cy="22" r="1.6" fill="currentColor"/></svg></span> TelanganaGo</span><div class="lang-toggle"><button class="lang-btn on" onclick="setLang('en')">English</button><button class="lang-btn tel" onclick="setLang('te')">తెలుగు</button></div></div><div class="lbx"><div class="lhr"><div class="eyebrow" data-en="YOUR JOURNEY STARTS HERE" data-te="మీ ప్రయాణం ఇక్కడ మొదలవుతుంది">YOUR JOURNEY STARTS HERE</div><h1 class="ltt" data-en="Welcome aboard." data-te="స్వాగతం.">Welcome aboard.</h1><p class="lsb" data-en="Sign in to explore the TelanganaGo transport dashboard." data-te="తెలంగాణగో రవాణా డాష్‌బోర్డ్‌ను చూడటానికి లాగిన్ చేయండి.">Sign in to explore the TelanganaGo transport dashboard.</p></div>
+    <div class="gc">
+      <div id="s1">
+        <div class="fg">
+          <label class="fl" data-en="Mobile Number" data-te="మొబైల్ నంబర్">Mobile Number</label>
+          <div class="iw"><span class="ip">+91</span><input id="mob" aria-label="Mobile number" autocomplete="tel-national" type="tel" maxlength="10" placeholder="Enter 10-digit number" inputmode="numeric"/></div>
+        </div>
+        <div class="fg">
+          <label class="fl" data-en="I am a" data-te="నేను">I am a</label>
+          <select id="rol" aria-label="Select role" class="rsl2">
+            <option value="p" data-en="🚌  Passenger / Citizen" data-te="🚌  ప్రయాణికుడు">🚌  Passenger / Citizen</option>
+            <option value="c" data-en="🎫  Conductor" data-te="🎫  కండక్టర్">🎫  Conductor</option>
+            <option value="d" data-en="🚗  Driver" data-te="🚗  డ్రైవర్">🚗  Driver</option>
+          </select>
+        </div>
+        <button id="soBtn" class="bg"><span id="s1t" data-en="Get demo OTP →" data-te="OTP పంపండి">Get demo OTP →</span></button>
+        <div id="se" class="ti"></div>
+      </div>
+      <div id="s2" class="hid">
+        <div class="dv"><span data-en="Enter OTP" data-te="OTP నమోదు చేయండి">Enter OTP</span></div>
+        <p style="text-align:center;font-size:0.85rem;color:var(--mu);margin-bottom:14px">
+          <span data-en="Demo OTP for" data-te="డెమో OTP">Demo OTP for</span> <strong id="dm" style="color:var(--ac)"></strong>
+        </p>
+        <input id="oi" aria-label="Demo OTP" autocomplete="one-time-code" class="oi" maxlength="4" placeholder="_ _ _ _" inputmode="numeric"/>
+        <button id="vBtn" class="bg" style="background:var(--ac2)"><span id="s2t" data-en="Verify &amp; Enter →" data-te="ధృవీకరించు &amp; లోపలికి →">Verify &amp; Enter →</span></button>
+        <p class="ott"><span data-en="Expires in" data-te="గడువు">Expires in</span> <strong id="tt">05:00</strong></p>
+        <div id="ve" class="ti"></div>
+        <div style="margin-top:12px;text-align:center">
+          <button id="rsBtn" style="background:none;border:none;color:var(--ac);font-size:0.82rem;cursor:pointer;font-weight:600;text-decoration:underline;font-family:'Noto Sans Telugu','Inter',sans-serif" data-en="Change number / restart" data-te="నంబర్ మార్చండి / మళ్లీ ప్రారంభించండి">Change number / restart</button>
+        </div>
+      </div>
+    </div>
+    <div class="demo-box"><div class="demo-heading"><span data-en="Reviewer's quick access" data-te="సమీక్షకుల త్వరిత ప్రవేశం">Reviewer's quick access</span><span class="demo-pill" data-en="DEMO" data-te="డెమో">DEMO</span></div><p data-en="Try the passenger experience with a sample number and OTP 1234. No SMS is sent." data-te="నమూనా నంబర్ మరియు OTP 1234 తో ప్రయత్నించండి. SMS పంపబడదు.">Try the passenger experience with a sample number and OTP 1234. No SMS is sent.</p><button class="demo-launch" type="button" id="demoLaunch"><span data-en="Open passenger demo" data-te="ప్రయాణికుడి డెమో తెరవండి">Open passenger demo</span><span aria-hidden="true">→</span></button></div></div><footer class="login-footer" data-en="Real maps · Estimated fares · Simulated fleet" data-te="నిజమైన మ్యాప్‌లు · అంచనా ఛార్జీలు · డెమో బస్సులు">Real maps · Estimated fares · Simulated fleet</footer></main></div>
+
+<!-- MAIN APP -->
+<div id="ma" class="hid" style="display:flex;flex-direction:column;height:100vh">
+  <nav>
+    <div class="nav-inner">
+      <div class="nb">
+        <div class="bico"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="4" width="22" height="23" rx="6" stroke="currentColor" stroke-width="2"/><path d="M5 17h22M16 5v12M9 27v2m14-2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="22" r="1.6" fill="currentColor"/><circle cx="22" cy="22" r="1.6" fill="currentColor"/></svg></div>
+        <div><span class="bnm">Telangana<span>Go</span></span><div class="brand-sub" data-en="Mobility dashboard" data-te="రవాణా డాష్‌బోర్డ్">Mobility dashboard</div></div>
+      </div>
+      <div class="nrgt">
+        <div class="ldot-wrap"><div class="ldot"></div><span class="ltxt" data-en="SIMULATED" data-te="డెమో">SIMULATED</span></div>
+        <div class="clk" id="ck">--:--:--</div>
+        <div class="lang-toggle">
+          <button class="lang-btn on" onclick="setLang('en')">EN</button>
+          <button class="lang-btn tel" onclick="setLang('te')">తె</button>
+        </div>
+        <button class="blgt" onclick="doLogout()" data-en="Sign Out" data-te="నిష్క్రమించు">Sign Out</button>
+      </div>
+    </div>
+    <div class="journey-bar"><div class="journey-heading"><div class="eyebrow" data-en="TRIP PLANNER" data-te="ప్రయాణ ప్రణాళిక">TRIP PLANNER</div><strong data-en="Where are you headed?" data-te="మీరు ఎక్కడికి వెళ్తున్నారు?">Where are you headed?</strong></div>      <div class="nrb">
+        <label for="fs" data-en="From" data-te="నుండి">From</label>
+        <select id="fs" class="rsel"></select>
+        <button class="swpb" id="swp" title="Swap" aria-label="Swap source and destination">⇄</button>
+        <label for="ts" data-en="To" data-te="వరకు">To</label>
+        <select id="ts" class="rsel"></select>
+        <button class="bfnd" id="fb">
+          <span>🔍</span><span data-en="Find Buses" data-te="బస్సులు వెతకండి">Find Buses</span>
+        </button>
+      </div>
+</div>
+  </nav>
+
+  <div class="app">
+    <!-- SIDEBAR -->
+    <div class="sb"><div class="section-heading"><div><span class="eyebrow" data-en="NETWORK OVERVIEW" data-te="నెట్‌వర్క్ అవలోకనం">NETWORK OVERVIEW</span><h2 data-en="Fleet explorer" data-te="బస్సుల వివరాలు">Fleet explorer</h2></div><span class="district-tag">33 <span data-en="districts" data-te="జిల్లాలు">districts</span></span></div>
+      <div class="ss">
+        <div class="ssi"><div class="ssv" id="sb2">0</div><div class="ssl" data-en="Fleet buses" data-te="మొత్తం బస్సులు">Fleet buses</div></div>
+        <div class="ssi"><div class="ssv" id="sp2" style="color:var(--ac2)">0</div><div class="ssl" data-en="Passengers" data-te="ప్రయాణికులు">Passengers</div></div>
+        <div class="ssi"><div class="ssv" id="so2" style="color:var(--a3)">0%</div><div class="ssl" data-en="Avg. Full" data-te="సగటు నిండు">Avg. Full</div></div>
+      </div>
+      <div id="roleNotice" style="padding:6px 12px;color:var(--mu);font-size:12px"></div><div id="fareSummary" class="hid" aria-live="polite"><div id="fareSummaryTitle"></div><div id="fareSummaryValue"></div><div id="fareSummaryNote" class="fare-note"></div><button type="button" class="clear-journey" onclick="clearFilter()" data-en="Clear route filter" data-te="ఫిల్టర్ తొలగించండి">Clear route filter</button></div><div class="sbts">
+        <button class="sbt on" onclick="stab('bl',this)" data-en="🚌 Buses" data-te="🚌 బస్సులు">🚌 Buses</button>
+        <button class="sbt" onclick="stab('dt',this)" data-en="📊 Detail" data-te="📊 వివరాలు">📊 Detail</button>
+        <button class="sbt" onclick="stab('rt',this)" data-en="🗺 Route" data-te="🗺 మార్గం">🗺 Route</button>
+      </div>
+      <!-- Buses tab -->
+      <div class="tbp on" id="tb-bl">
+        <div class="ssbx">
+          <input class="ssrch" id="bsch" aria-label="Search buses" oninput="fbuses(this.value)"/>
+        </div>
+        <div class="bl" id="blist"></div>
+      </div>
+      <!-- Detail tab -->
+      <div class="tbp" id="tb-dt">
+        <div class="nsl" id="nsl"><div class="nslico">🚌</div><div class="nsltx" data-en="Select a bus to see live passenger details" data-te="లైవ్ వివరాలు చూడటానికి బస్సు ఎంచుకోండి">Select a bus to see live passenger details</div></div>
+        <div class="ds hid" id="dc">
+          <div class="dc">
+            <div class="dct" data-en="👥 Passengers on Board" data-te="👥 బస్సులో ప్రయాణికులు">👥 Passengers on Board</div>
+            <div class="pr"><div class="pbig" id="dp">0</div><div class="pof" id="dof">/ 60</div></div>
+            <div class="pt"><div class="pf" id="dpf" style="width:0%"></div></div>
+            <span class="cbdg cl" id="dbdg">Low Load</span>
+            <div class="sg" id="dsg"></div>
+          </div>
+          <div class="t2">
+            <div class="itl"><div class="itll" data-en="Bus Number" data-te="బస్సు నంబర్">Bus Number</div><div class="itlv" id="dnum">—</div><div class="itls" id="dtyp">—</div></div>
+            <div class="itl"><div class="itll" data-en="Speed" data-te="వేగం">Speed</div><div class="itlv" id="dspd">—</div><div class="itls" id="dzn">—</div></div>
+            <div class="itl"><div class="itll" data-en="Next Stop" data-te="తదుపరి స్టాప్">Next Stop</div><div class="itlv" style="font-size:0.82rem" id="dnxt">—</div><div class="itls" id="deta">—</div></div>
+            <div class="itl"><div class="itll" data-en="Status" data-te="స్థితి">Status</div><div class="itlv" style="font-size:0.82rem" id="dst">—</div><div class="itls" id="dsch">—</div></div>
+          </div>
+          <div class="dc">
+            <div class="dct" data-en="📍 Route Details" data-te="📍 మార్గం వివరాలు">📍 Route Details</div>
+            <div class="t2" style="gap:8px">
+              <div class="itl"><div class="itll" data-en="From" data-te="నుండి">From</div><div class="itlv" style="font-size:0.8rem" id="dfr">—</div></div>
+              <div class="itl"><div class="itll" data-en="To" data-te="వరకు">To</div><div class="itlv" style="font-size:0.8rem" id="dto">—</div></div>
+            </div>
+            <div class="itl fare-card" style="margin-top:8px"><div class="itll" data-en="Estimated one-way fare / passenger" data-te="ఒక ప్రయాణికుడికి అంచనా ఛార్జీ">Estimated one-way fare / passenger</div><div id="dfare" class="fare-value">—</div><div id="dfareJourney" class="itlv" style="font-size:.8rem"></div><div id="dfareCalc" class="fare-note"></div><div class="fare-note" data-en="Demo rates, not official TGSRTC ticket prices." data-te="డెమో ధరలు మాత్రమే; అధికారిక TGSRTC టికెట్ ధరలు కావు.">Demo rates, not official TGSRTC ticket prices.</div></div>
+              <div style="margin-top:8px" class="itl"><div class="itll" data-en="Districts Covered" data-te="జిల్లాలు">Districts Covered</div><div class="itlv" style="font-size:0.78rem" id="dds">—</div><div class="itls" id="dkm">—</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Route tab -->
+      <div class="tbp" id="tb-rt">
+        <div class="nsl" id="nslr"><div class="nslico">🗺</div><div class="nsltx" data-en="Select a bus to see all stops" data-te="అన్ని స్టాప్‌లు చూడటానికి బస్సు ఎంచుకోండి">Select a bus to see all stops</div></div>
+        <div class="ds hid" id="rc">
+          <div class="dc"><div class="dct" id="rtt">Route Stops</div><div class="stl" id="stl"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="mw"><div class="map-heading"><div><span class="eyebrow" data-en="GEOGRAPHIC VIEW" data-te="భౌగోళిక దృశ్యం">GEOGRAPHIC VIEW</span><h2 data-en="Journey map" data-te="ప్రయాణ మ్యాప్">Journey map</h2></div><div class="map-heading-note" data-en="Real geography · Demo fleet" data-te="నిజమైన భౌగోళిక సమాచారం · డెమో బస్సులు">Real geography · Demo fleet</div></div>
+      <div id="map"></div><div class="base-control"><label for="baseSelect">Map provider</label><select id="baseSelect"><option value="0">OpenFreeMap · Streets</option><option value="1">OpenFreeMap · Light</option><option value="2">CARTO · API key</option></select><button id="baseRetry" type="button">Retry</button><div id="baseStatus" role="status">Loading map…</div></div><div id="mapNotice" style="position:absolute;bottom:30px;left:55px;z-index:600;background:white;padding:8px 12px;border-radius:8px;max-width:65%;font-size:12px;box-shadow:0 2px 8px #0002">Simulated buses · Select a route</div>
+      <div class="mol rib" id="rib">
+        <div class="ribt" id="ribt">—</div>
+        <div class="ribs" id="ribs">—</div>
+        <div class="ribb" id="ribb">—</div><div class="fare-tag" id="ribFare"></div><div class="fare-note" id="ribFareNote"></div>
+      </div>
+      <div class="mol mleg" style="bottom:20px;right:12px">
+        <div class="mlt" data-en="Bus Status" data-te="బస్సు స్థితి">Bus Status</div>
+        <div class="mlr"><div class="mld" style="background:#198754"></div><span data-en="Moving" data-te="వెళ్ళుతోంది">Moving</span></div>
+        <div class="mlr"><div class="mld" style="background:#f59e0b"></div><span data-en="At Stop" data-te="స్టాప్‌లో ఉంది">At Stop</span></div>
+        <div class="mlr"><div class="mld" style="background:#dc2626"></div><span data-en="Delayed" data-te="ఆలస్యం">Delayed</span></div>
+        <div class="mlt" style="margin-top:9px" data-en="Seat Fill" data-te="సీట్ల నిండు">Seat Fill</div>
+        <div class="mlr"><div class="mld" style="background:#bfdbfe"></div><span data-en="&lt;60% Low" data-te="&lt;60% తక్కువ">&lt;60% Low</span></div>
+        <div class="mlr"><div class="mld" style="background:#fde68a"></div><span data-en="60-85% Mid" data-te="60-85% మధ్యమం">60-85% Mid</span></div>
+        <div class="mlr"><div class="mld" style="background:#fca5a5"></div><span data-en="&gt;85% High" data-te="&gt;85% ఎక్కువ">&gt;85% High</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════
+// LANGUAGE SYSTEM
+// ═══════════════════════════
+let LANG='en';
+const T={
+  en:{
+    searchPlaceholder:'🔍  Search bus, stop, district…',
+    moving:'▶ Moving',stopped:'⏸ At Stop',delayed:'⚠ Delayed',
+    loadLow:'✅ Low Load',loadMid:'⚠ Medium Load',loadHigh:'🔴 High Load',
+    onTime:'On time',lateBy:'Late by ~5 min',
+    highway:'Highway',cityZone:'City zone',
+    etaMin:'ETA ~{n} min',
+    stopHere:'← Here now',
+    kmFromPrev:'{n} km from prev stop',
+    busesActive:'{n} buses active',
+    clearFilter:'✕ Clear filter',
+    noBus:'No direct bus found between {a} and {b}.\nTry a nearby city or district HQ.',
+    noRoute:'Route not found in this direction.\nTry: {b} → {a}',
+    routeStops:'Route {num}: {from} → {to}',
+    kmTotal:'{n} km total distance',
+  },
+  te:{
+    searchPlaceholder:'🔍  బస్సు, స్టాప్, జిల్లా వెతకండి…',
+    moving:'▶ వెళ్ళుతోంది',stopped:'⏸ స్టాప్‌లో ఉంది',delayed:'⚠ ఆలస్యం',
+    loadLow:'✅ తక్కువ ప్రయాణికులు',loadMid:'⚠ మధ్యమ రద్దీ',loadHigh:'🔴 అధిక రద్దీ',
+    onTime:'సమయానికి ఉంది',lateBy:'~5 నిమి ఆలస్యం',
+    highway:'హైవే',cityZone:'నగర మార్గం',
+    etaMin:'సుమారు {n} నిమి',
+    stopHere:'← ఇక్కడ ఉంది',
+    kmFromPrev:'{n} కి.మీ. ముందు స్టాప్ నుండి',
+    busesActive:'{n} బస్సులు నడుస్తున్నాయి',
+    clearFilter:'✕ ఫిల్టర్ తొలగించండి',
+    noBus:'{a} నుండి {b} కి నేరుగా బస్సు లేదు.\nదగ్గర్లో ఉన్న పట్టణం ఎంచుకోండి.',
+    noRoute:'ఈ దిశలో మార్గం కనుగొనబడలేదు.\nప్రయత్నించండి: {b} → {a}',
+    routeStops:'మార్గం {num}: {from} → {to}',
+    kmTotal:'{n} కి.మీ. మొత్తం దూరం',
+  }
+};
+function t(k,...args){
+  let s=T[LANG][k]||T.en[k]||k;
+  args.forEach((v,i)=>s=s.replace(/{[a-z]}/,v));
+  return s;
+}
+function setLang(lang){
+  LANG=lang;document.documentElement.lang=lang;
+  // Update all data-en/data-te elements
+  document.querySelectorAll('[data-en]').forEach(el=>{
+    const v=el.getAttribute('data-'+lang)||el.getAttribute('data-en');
+    if(el.tagName==='INPUT')el.placeholder=v;
+    else el.textContent=v;
+  });
+  // Options
+  document.querySelectorAll('select option[data-en]').forEach(opt=>{
+    opt.textContent=opt.getAttribute('data-'+lang)||opt.getAttribute('data-en');
+  });
+  // Toggle buttons
+  document.querySelectorAll('.lang-btn').forEach(btn=>{
+    const isEn=btn.textContent==='English'||btn.textContent==='EN';
+    btn.classList.toggle('on',(lang==='en'&&isEn)||(lang==='te'&&!isEn));
+  });
+  // Search placeholder
+  const bsch=document.getElementById('bsch');
+  if(bsch)bsch.placeholder=t('searchPlaceholder');
+  // Re-render if active
+  if(selId){const b=FLEET.find(x=>x.id===selId);if(b)renderDetail(b);}
+  renderList(document.getElementById('bsch')?.value||'',activeRids);
+  renderFareSummary();
+  // Legend
+  document.querySelectorAll('.mlt,.mlr span').forEach(el=>{
+    const v=el.getAttribute('data-'+lang)||el.getAttribute('data-en');
+    if(v)el.textContent=v;
+  });
+}
+
+// ═══════════════════════════
+// PLACES
+// ═══════════════════════════
+const P={
+  'Hyderabad (MGBS)':[17.385,78.487],'Secunderabad':[17.44,78.498],'Ameerpet':[17.434,78.449],
+  'Kukatpally':[17.485,78.414],'LB Nagar':[17.348,78.551],'Dilsukhnagar':[17.369,78.526],
+  'Uppal':[17.401,78.559],'Mehdipatnam':[17.39,78.438],'HITEC City':[17.448,78.381],
+  'Miyapur':[17.497,78.355],'Charminar':[17.362,78.475],'Nampally':[17.393,78.47],
+  'Begumpet':[17.44,78.463],'Malakpet':[17.369,78.502],'Masab Tank':[17.399,78.458],
+  'Balanagar':[17.467,78.436],'Nacharam':[17.411,78.552],'Ghatkesar':[17.444,78.69],
+  'Shamshabad':[17.242,78.422],'Rajendranagar':[17.324,78.407],'Gandipet':[17.366,78.339],
+  'Chevella':[17.308,78.153],'Vikarabad':[17.336,77.905],'Tandur':[17.248,77.583],
+  'Ibrahimpatnam':[17.312,78.669],'Hayathnagar':[17.327,78.614],'Mominpet':[17.417,77.783],
+  'Kompally':[17.546,78.488],'Alwal':[17.502,78.501],'Bowrampet':[17.576,78.443],
+  'Medchal':[17.629,78.534],'Keesara':[17.534,78.647],'Malkajgiri':[17.447,78.523],
+  'Sangareddy':[17.624,78.086],'Patancheru':[17.53,78.264],'Zaheerabad':[17.677,77.608],
+  'Jogipet':[17.85,77.967],'Sadashivpet':[17.622,77.952],
+  'Nizamabad':[18.672,78.094],'Bodhan':[18.665,77.897],'Armoor':[18.787,78.291],
+  'Kamareddy':[18.321,78.34],'Dichpally':[18.6,78.233],'Banswada':[18.38,77.87],
+  'Yellareddy':[18.183,78.017],'Karimnagar':[18.439,79.129],'Peddapalli':[18.615,79.375],
+  'Jammikunta':[18.643,79.526],'Huzurabad':[18.203,79.411],'Siricilla':[18.382,78.829],
+  'Vemulawada':[18.467,78.868],'Metpally':[18.514,79.002],'Manakondur':[18.33,79.283],
+  'Warangal':[17.978,79.594],'Hanamkonda':[18.0,79.56],'Kazipet':[17.976,79.523],
+  'Parkal':[18.2,79.717],'Narsampet':[17.929,79.899],'Bhupalpally':[18.44,80.01],
+  'Mulugu':[18.193,80.064],'Eturnagaram':[18.483,80.15],'Mahadevpur':[18.517,80.017],
+  'Khammam':[17.247,80.151],'Kothagudem':[17.552,80.635],'Bhadrachalam':[17.669,80.893],
+  'Palwancha':[17.606,80.698],'Yellandu':[17.599,80.326],'Sattupally':[17.101,80.886],
+  'Suryapet':[17.141,79.624],'Kodad':[16.998,79.968],'Nalgonda':[17.058,79.268],
+  'Miryalaguda':[16.872,79.571],'Bhongir':[17.512,78.889],'Yadagirigutta':[17.577,78.934],
+  'Ramannapet':[17.382,79.032],'Choutuppal':[17.25,78.917],'Mothkur':[17.383,79.1],
+  'Devarakonda':[16.702,79.064],'Halia':[16.767,79.45],
+  'Mahbubnagar':[16.738,77.986],'Wanaparthy':[16.363,78.063],'Gadwal':[16.231,77.795],
+  'Nagarkurnool':[16.481,78.322],'Achampet':[16.417,78.917],'Kollapur':[16.55,78.3],
+  'Kalwakurthi':[16.688,78.508],'Jadcherla':[16.757,78.145],'Shadnagar':[17.068,78.207],
+  'Adilabad':[19.664,78.532],'Mancherial':[18.871,79.455],'Nirmal':[19.098,78.347],
+  'Bhainsa':[19.105,77.97],'Bellampalli':[19.062,79.495],'Luxettipet':[19.231,79.614],
+  'Asifabad':[19.364,79.279],'Ichoda':[19.45,78.6],'Utnoor':[19.283,78.317],
+  'Boath':[18.983,78.15],'Mudhole':[18.983,77.733],'Medak':[18.05,78.267],
+  'Siddipet':[18.103,78.852],'Gajwel':[17.85,78.683],'Toopran':[17.933,78.5],
+  'Narsapur':[17.721,78.291],'Ramayampet':[17.967,78.083],'Jagtial':[18.794,78.915],
+  'Koratla':[18.827,78.711],'Pinapaka':[17.733,80.55],
+  'Alampur':[15.899,78.137],'Maldakal':[16.083,77.867],
+  'Kaleshwaram':[18.817,79.9],'Basara':[18.667,77.95],
+  'Pargi':[17.186,77.89],
+  'Jangaon':[17.722,79.152],'Mahabubabad':[17.597,80.002],
+  'Narayanpet':[16.747,77.496],'Kongara Kalan':[17.221,78.576],
+  'Ramagundam':[18.800,79.450],'Shamirpet':[17.594,78.574]
+};
+
+// ═══════════════════════════
+// ROUTES
+// ═══════════════════════════
+const ROUTES=[
+  {id:'R01',num:'5C',name:'MGBS–Warangal Garuda',type:'AC Volvo',cap:50,from:'Hyderabad (MGBS)',to:'Warangal',stops:['Hyderabad (MGBS)','Uppal','Nacharam','Ghatkesar','Keesara','Bhupalpally','Kazipet','Hanamkonda','Warangal'],dist:'Hyderabad → Medchal → Warangal',km:148},
+  {id:'R02',num:'5C-R',name:'Warangal–MGBS Return',type:'AC Volvo',cap:50,from:'Warangal',to:'Hyderabad (MGBS)',stops:['Warangal','Hanamkonda','Kazipet','Bhupalpally','Keesara','Ghatkesar','Nacharam','Uppal','Hyderabad (MGBS)'],dist:'Warangal → Medchal → Hyderabad',km:148},
+  {id:'R03',num:'TE201',name:'MGBS–Karimnagar Fast',type:'Ordinary',cap:70,from:'Hyderabad (MGBS)',to:'Karimnagar',stops:['Hyderabad (MGBS)','Secunderabad','Alwal','Kompally','Medchal','Gajwel','Siddipet','Siricilla','Vemulawada','Karimnagar'],dist:'Hyderabad → Medchal → Karimnagar',km:162},
+  {id:'R04',num:'TE88',name:'MGBS–Nizamabad Superfast',type:'AC Volvo',cap:50,from:'Hyderabad (MGBS)',to:'Nizamabad',stops:['Hyderabad (MGBS)','Ameerpet','Kukatpally','Miyapur','Patancheru','Sangareddy','Sadashivpet','Jogipet','Kamareddy','Nizamabad'],dist:'Hyderabad → NH44 → Sangareddy → Nizamabad',km:173},
+  {id:'R05',num:'TE88-R',name:'Nizamabad–MGBS Return',type:'AC Volvo',cap:50,from:'Nizamabad',to:'Hyderabad (MGBS)',stops:['Nizamabad','Kamareddy','Jogipet','Sadashivpet','Sangareddy','Patancheru','Miyapur','Kukatpally','Ameerpet','Hyderabad (MGBS)'],dist:'Nizamabad → NH44 → Hyderabad',km:173},
+  {id:'R06',num:'TE315',name:'MGBS–Khammam Express',type:'AC Volvo',cap:50,from:'Hyderabad (MGBS)',to:'Khammam',stops:['Hyderabad (MGBS)','LB Nagar','Hayathnagar','Ibrahimpatnam','Choutuppal','Suryapet','Kodad','Khammam'],dist:'Hyderabad → NH65 → Suryapet → Khammam',km:195},
+  {id:'R07',num:'TE72',name:'MGBS–Mahbubnagar Nonstop',type:'Express',cap:60,from:'Hyderabad (MGBS)',to:'Mahbubnagar',stops:['Hyderabad (MGBS)','Mehdipatnam','Rajendranagar','Shamshabad','Shadnagar','Jadcherla','Mahbubnagar'],dist:'Hyderabad → NH44 → Mahbubnagar',km:103},
+  {id:'R08',num:'TE72-R',name:'Mahbubnagar–MGBS Return',type:'Express',cap:60,from:'Mahbubnagar',to:'Hyderabad (MGBS)',stops:['Mahbubnagar','Jadcherla','Shadnagar','Shamshabad','Rajendranagar','Mehdipatnam','Hyderabad (MGBS)'],dist:'Mahbubnagar → NH44 → Hyderabad',km:103},
+  {id:'R09',num:'TE140',name:'MGBS–Nalgonda Special',type:'Ordinary',cap:70,from:'Hyderabad (MGBS)',to:'Nalgonda',stops:['Hyderabad (MGBS)','LB Nagar','Malakpet','Ibrahimpatnam','Choutuppal','Bhongir','Yadagirigutta','Mothkur','Nalgonda'],dist:'Hyderabad → Yadadri → Nalgonda',km:105},
+  {id:'R10',num:'TE53',name:'MGBS–Vikarabad Passenger',type:'Ordinary',cap:70,from:'Hyderabad (MGBS)',to:'Vikarabad',stops:['Hyderabad (MGBS)','Mehdipatnam','Masab Tank','Gandipet','Chevella','Pargi','Vikarabad'],dist:'Hyderabad → Rangareddy → Vikarabad',km:72},
+  {id:'R11',num:'TE335',name:'MGBS–Adilabad Express',type:'Ordinary',cap:70,from:'Hyderabad (MGBS)',to:'Adilabad',stops:['Hyderabad (MGBS)','Secunderabad','Medak','Nizamabad','Armoor','Nirmal','Bhainsa','Adilabad'],dist:'Hyderabad → Medak → Nizamabad → Adilabad',km:335},
+  {id:'R12',num:'TE188',name:'Warangal–Bhadrachalam',type:'Express',cap:60,from:'Warangal',to:'Bhadrachalam',stops:['Warangal','Parkal','Narsampet','Yellandu','Kothagudem','Palwancha','Bhadrachalam'],dist:'Warangal → Bhadradri Kothagudem',km:188},
+  {id:'R13',num:'TE188-R',name:'Bhadrachalam–Warangal',type:'Express',cap:60,from:'Bhadrachalam',to:'Warangal',stops:['Bhadrachalam','Palwancha','Kothagudem','Yellandu','Narsampet','Parkal','Warangal'],dist:'Bhadradri → Warangal',km:188},
+  {id:'R14',num:'TE120',name:'Mancherial–Karimnagar',type:'Ordinary',cap:70,from:'Mancherial',to:'Karimnagar',stops:['Mancherial','Bellampalli','Luxettipet','Jagtial','Koratla','Metpally','Karimnagar'],dist:'Mancherial → Jagtial → Karimnagar',km:120},
+  {id:'R15',num:'TE158',name:'Wanaparthy–MGBS',type:'Express',cap:60,from:'Wanaparthy',to:'Hyderabad (MGBS)',stops:['Wanaparthy','Kollapur','Nagarkurnool','Achampet','Kalwakurthi','Jadcherla','Shadnagar','Hyderabad (MGBS)'],dist:'Wanaparthy → Nagarkurnool → Hyderabad',km:158},
+  {id:'R16',num:'TE158-R',name:'MGBS–Wanaparthy',type:'Express',cap:60,from:'Hyderabad (MGBS)',to:'Wanaparthy',stops:['Hyderabad (MGBS)','Shadnagar','Jadcherla','Kalwakurthi','Achampet','Nagarkurnool','Kollapur','Wanaparthy'],dist:'Hyderabad → Nagarkurnool → Wanaparthy',km:158},
+  {id:'R17',num:'TE112',name:'Gadwal–Mahbubnagar',type:'Ordinary',cap:70,from:'Gadwal',to:'Mahbubnagar',stops:['Gadwal','Alampur','Maldakal','Wanaparthy','Nagarkurnool','Mahbubnagar'],dist:'Jogulamba → Nagarkurnool → Mahbubnagar',km:112},
+  {id:'R18',num:'TE86',name:'Siddipet–Karimnagar',type:'Ordinary',cap:70,from:'Siddipet',to:'Karimnagar',stops:['Siddipet','Gajwel','Siricilla','Vemulawada','Huzurabad','Karimnagar'],dist:'Siddipet → Rajanna Sircilla → Karimnagar',km:86},
+  {id:'R19',num:'TE95',name:'Bodhan–Kamareddy Loop',type:'Ordinary',cap:70,from:'Bodhan',to:'Kamareddy',stops:['Bodhan','Nizamabad','Dichpally','Armoor','Yellareddy','Banswada','Kamareddy'],dist:'Nizamabad district loop',km:95},
+  {id:'R20',num:'TE85',name:'Kothagudem–Khammam',type:'Express',cap:60,from:'Kothagudem',to:'Khammam',stops:['Kothagudem','Pinapaka','Palwancha','Yellandu','Sattupally','Khammam'],dist:'Bhadradri → Khammam',km:85},
+  {id:'R21',num:'TE140A',name:'Asifabad–Adilabad Tribal',type:'Ordinary',cap:70,from:'Asifabad',to:'Adilabad',stops:['Asifabad','Luxettipet','Bellampalli','Mancherial','Nirmal','Bhainsa','Adilabad'],dist:'Kumuram Bheem → Adilabad',km:140},
+  {id:'R22',num:'TE96',name:'Hanamkonda–Bhupalpally',type:'Ordinary',cap:70,from:'Hanamkonda',to:'Bhupalpally',stops:['Hanamkonda','Kazipet','Parkal','Mahadevpur','Mulugu','Eturnagaram','Bhupalpally'],dist:'Warangal → Mulugu → Bhupalpally',km:96},
+  {id:'R23',num:'SC9',name:'Secunderabad–Sangareddy',type:'AC Ordinary',cap:55,from:'Secunderabad',to:'Sangareddy',stops:['Secunderabad','Begumpet','Ameerpet','Kukatpally','Miyapur','Bowrampet','Patancheru','Sangareddy'],dist:'Hyderabad Metro → Sangareddy',km:58},
+  {id:'R24',num:'MD4',name:'MGBS–Medak Shuttle',type:'Ordinary',cap:70,from:'Hyderabad (MGBS)',to:'Medak',stops:['Hyderabad (MGBS)','Kukatpally','Balanagar','Patancheru','Toopran','Ramayampet','Narsapur','Medak'],dist:'Hyderabad → Sangareddy → Medak',km:110},
+  {id:'R25',num:'PP1',name:'Peddapalli–Karimnagar',type:'Ordinary',cap:70,from:'Peddapalli',to:'Karimnagar',stops:['Peddapalli','Jammikunta','Huzurabad','Vemulawada','Manakondur','Karimnagar'],dist:'Peddapalli → Karimnagar',km:72},
+  {id:'R26',num:'DV2',name:'Devarakonda–Nalgonda',type:'Ordinary',cap:70,from:'Devarakonda',to:'Nalgonda',stops:['Devarakonda','Ramannapet','Halia','Miryalaguda','Mothkur','Nalgonda'],dist:'Nalgonda district',km:68},
+  {id:'R27',num:'UT1',name:'Utnoor–Adilabad Tribal',type:'Ordinary',cap:70,from:'Utnoor',to:'Adilabad',stops:['Utnoor','Boath','Ichoda','Mudhole','Adilabad'],dist:'Adilabad tribal region',km:80},
+  {id:'R28',num:'VK3',name:'Tandur–Hyderabad',type:'Express',cap:60,from:'Tandur',to:'Hyderabad (MGBS)',stops:['Tandur','Vikarabad','Mominpet','Rajendranagar','Mehdipatnam','Hyderabad (MGBS)'],dist:'Vikarabad → Rangareddy → Hyderabad',km:95},
+  {id:'R29',num:'KL5',name:'Karimnagar–Kaleshwaram',type:'Ordinary',cap:70,from:'Karimnagar',to:'Kaleshwaram',stops:['Karimnagar','Metpally','Jagtial','Luxettipet','Mancherial','Kaleshwaram'],dist:'Karimnagar → Jagtial → Kaleshwaram',km:110},
+  {id:'R30',num:'NZ-BS',name:'Nizamabad–Basara Express',type:'Express',cap:60,from:'Nizamabad',to:'Basara',stops:['Nizamabad','Bodhan','Armoor','Dichpally','Basara'],dist:'Nizamabad → Basara',km:65},
+];
+
+// ═══════════════════════════
+// FLEET
+// ═══════════════════════════
+// District centres / passenger access points; coordinates are approximate town centres.
+// Source: https://www.telangana.gov.in/about/districts/
+const DISTRICT_HUBS={
+ 'Adilabad':'Adilabad','Bhadradri Kothagudem':'Kothagudem','Hanumakonda':'Hanamkonda',
+ 'Hyderabad':'Hyderabad (MGBS)','Jagtial':'Jagtial','Jangaon':'Jangaon',
+ 'Jayashankar Bhupalpally':'Bhupalpally','Jogulamba Gadwal':'Gadwal','Kamareddy':'Kamareddy',
+ 'Karimnagar':'Karimnagar','Khammam':'Khammam','Kumuram Bheem Asifabad':'Asifabad',
+ 'Mahabubabad':'Mahabubabad','Mahabubnagar':'Mahbubnagar','Mancherial':'Mancherial',
+ 'Medak':'Medak','Medchal-Malkajgiri':'Keesara','Mulugu':'Mulugu','Nagarkurnool':'Nagarkurnool',
+ 'Nalgonda':'Nalgonda','Narayanpet':'Narayanpet','Nirmal':'Nirmal','Nizamabad':'Nizamabad',
+ 'Peddapalli':'Peddapalli','Rajanna Sircilla':'Siricilla','Rangareddy':'Kongara Kalan',
+ 'Sangareddy':'Sangareddy','Siddipet':'Siddipet','Suryapet':'Suryapet','Vikarabad':'Vikarabad',
+ 'Wanaparthy':'Wanaparthy','Warangal':'Warangal','Yadadri Bhuvanagiri':'Bhongir'
+};
+const EXTRA_HUBS=['Medchal','Shamshabad','Secunderabad','Ramagundam','Miryalaguda','Bhadrachalam','Kodad','Bodhan','Tandur','Shadnagar'];
+const HUBS=[...Object.values(DISTRICT_HUBS),...EXTRA_HUBS];
+const HUB_LABELS=Object.fromEntries(Object.entries(DISTRICT_HUBS).map(([district,city])=>[city,city===district?city:`${city} (${district})`]));
+// Existing routes retained. Add a direct demo service wherever no endpoint pair exists.
+const distanceBetween=(a,b)=>{const rad=Math.PI/180;const x=Math.sin((b[0]-a[0])*rad/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((b[1]-a[1])*rad/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(x)));};
+const existingPairs=new Set(ROUTES.map(r=>r.from+'|'+r.to));
+HUBS.forEach((from,i)=>HUBS.forEach((to,j)=>{
+ if(i===j||existingPairs.has(from+'|'+to))return;
+ const num=`TG${String(i+1).padStart(2,'0')}-${String(j+1).padStart(2,'0')}`;
+ ROUTES.push({id:num,num,name:`${from} – ${to}`,type:'Express',cap:60,from,to,stops:[from,to],dist:'Direct demo service',km:Math.max(1,Math.round(distanceBetween(P[from],P[to])*1.3)),generated:true});
+}));
+const FLEET=[];
+ROUTES.forEach(r=>{
+  const n=3;
+  for(let i=0;i<n;i++){
+    const si=Math.floor(Math.random()*(r.stops.length-1));
+    const st=['moving','moving','moving','stopped','delayed'][Math.floor(Math.random()*5)];
+    const type=r.generated?['Ordinary','Express','AC Volvo'][i]:r.type;
+    const cap=r.generated?[70,60,50][i]:r.cap;
+    FLEET.push({id:`TS${String(FLEET.length+1).padStart(3,'0')}`,r,type,cap,status:st,stopIdx:si});
+  }
+});
+const LD={};
+FLEET.forEach(b=>{
+  const pax=Math.max(1,Math.floor(Math.random()*b.cap*0.9));
+  const fc=P[b.r.stops[b.stopIdx]]||[17.385,78.487];
+  const tc=P[b.r.stops[Math.min(b.stopIdx+1,b.r.stops.length-1)]]||fc;
+  const f=Math.random();
+  LD[b.id]={pax,spd:b.status==='moving'?Math.floor(Math.random()*40)+15:b.status==='stopped'?0:Math.floor(Math.random()*10)+3,
+    lat:fc[0]+(tc[0]-fc[0])*f,
+    lng:fc[1]+(tc[1]-fc[1])*f,si:b.stopIdx,progress:f};
+});
+
+// ═══════════════════════════
+// HELPERS
+// ═══════════════════════════
+const pct=b=>Math.round(LD[b.id].pax/b.cap*100);
+const pcol=p=>p<60?'#3b82f6':p<85?'#f59e0b':'#ef4444';
+const pcls=p=>p<60?'l':p<85?'m':'h';
+const plbl=p=>t(p<60?'loadLow':p<85?'loadMid':'loadHigh');
+const dkm=(a,b)=>{const R=6371,dL=(b[0]-a[0])*Math.PI/180,dl=(b[1]-a[1])*Math.PI/180,x=Math.sin(dL/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dl/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+
+// ═══════════════════════════
+// STATE
+// ═══════════════════════════
+let selId=null,liveTmr=null,cntdwn=null,curMob='',map=null,markers={},rPoly=null,sMrks=[],activeRids=null;
+// Editable illustrative rates in INR, not official fares.
+const FARE_RATES={'Ordinary':1.25,'Express':1.60,'AC Ordinary':2.00,'AC Volvo':2.50};
+const MIN_FARE=10;
+let journey=null, fareRouteId=null;
+const roadKmCache=new Map();
+function journeyFor(r){
+  if(journey){const a=r.stops.indexOf(journey.from),z=r.stops.indexOf(journey.to);if(a>=0&&z>a)return {from:journey.from,to:journey.to,a,z};}
+  return {from:r.from,to:r.to,a:0,z:r.stops.length-1};
+}
+function fareFor(r,type=r.type){
+  const j=journeyFor(r), road=roadKmCache.get(r.id);
+  let km, roadBased=false;
+  if(road&&road.length===r.stops.length-1&&road.every(x=>Number.isFinite(x)&&x>=0)){
+    km=road.slice(j.a,j.z).reduce((a,b)=>a+b,0);roadBased=km>0;
+  }
+  if(!roadBased){
+    const weights=r.stops.slice(1).map((p,i)=>dkm(P[r.stops[i]],P[p]));
+    const total=weights.reduce((a,b)=>a+b,0);
+    km=total>0?r.km*weights.slice(j.a,j.z).reduce((a,b)=>a+b,0)/total:r.km*(j.z-j.a)/(r.stops.length-1);
+  }
+  const rate=FARE_RATES[type]??FARE_RATES.Ordinary;
+  return {...j,km,rate,roadBased,price:Math.max(MIN_FARE,Math.ceil(km*rate))};
+}
+function rupees(n){return '₹'+n.toLocaleString('en-IN');}
+function fareText(f){return `${rupees(f.price)} · ${f.km.toFixed(1)} km`;}
+function fareSource(f){return f.roadBased?(LANG==='te'?'రోడ్డు దూరం':'Road distance'):(LANG==='te'?'అంచనా దూరం':'Estimated distance');}
+function fareLabel(){return LANG==='te'?'అంచనా ఛార్జీ':'Est. fare';}
+function renderFareSummary(){
+  const panel=document.getElementById('fareSummary'),rib=document.getElementById('rib');
+  const chosen=ROUTES.find(r=>r.id===fareRouteId);
+  const rs=chosen?[chosen]:journey?ROUTES.filter(r=>activeRids?.includes(r.id)):[];
+  if(!rs.length){panel.classList.add('hid');rib.style.display='none';return;}
+  const matching=FLEET.filter(b=>rs.some(r=>r.id===b.r.id));
+  const selected=selId?matching.find(b=>b.id===selId):null;
+  const fares=(selected?[selected]:matching).map(b=>fareFor(b.r,b.type)), f=fares[0], lo=Math.min(...fares.map(x=>x.price)),hi=Math.max(...fares.map(x=>x.price));
+  const title=`${f.from} → ${f.to}`;
+  const value=`${fareLabel()}: ${lo===hi?rupees(lo):rupees(lo)+' – '+rupees(hi)}${fares.length===1?' · '+f.km.toFixed(1)+' km':''}`;
+  const note=(fares.every(x=>x.roadBased)?(LANG==='te'?'రోడ్డు దూరం':'Road distance'):(LANG==='te'?'అంచనా దూరం':'Estimated distance'))+' · '+(LANG==='te'?'డెమో ధర / ప్రయాణికుడు':'Demo price / passenger');
+  panel.classList.remove('hid');document.getElementById('fareSummaryTitle').textContent=title;document.getElementById('fareSummaryValue').textContent=value;document.getElementById('fareSummaryNote').textContent=note;
+  rib.style.display='block';document.getElementById('ribt').textContent=title;
+  document.getElementById('ribs').textContent=chosen&&selected?selected.type:rs.length+(LANG==='te'?' మార్గాలు':' route(s)');
+  const nb=FLEET.filter(b=>rs.some(r=>r.id===b.r.id));
+  document.getElementById('ribb').innerHTML=`${t('busesActive',nb.length)} · <span style="cursor:pointer;color:var(--dg);font-weight:600;text-decoration:underline" onclick="clearFilter()">${t('clearFilter')}</span>`;
+  document.getElementById('ribFare').textContent=value;document.getElementById('ribFareNote').textContent=note;
+}
+function refreshFares(){
+  renderFareSummary();renderList(document.getElementById('bsch').value,activeRids);
+  if(selId){const b=FLEET.find(x=>x.id===selId);if(b)renderDetail(b);}
+}
+let otpExpires=0; // Standalone demo; no backend required.
+
+// Clock
+setInterval(()=>{document.getElementById('ck').textContent=new Date().toLocaleTimeString('en-IN',{hour12:false})},1000);
+
+// ═══════════════════════════
+// OVERLAYS
+// ═══════════════════════════
+function showOv(m){document.getElementById('lm').textContent=m;document.getElementById('lo').style.display='flex';}
+function hideOv(){document.getElementById('lo').style.display='none';}
+function showE(el,m){el.className='ti err';el.textContent=m;}
+function clrE(el){el.className='ti';el.textContent='';}
+function setLd(btn,el,on,lbl){btn.disabled=on;el.innerHTML=on?'<div class="sp"></div>':lbl;}
+
+// ═══════════════════════════
+// LOGIN
+// ═══════════════════════════
+const s1=document.getElementById('s1'),s2=document.getElementById('s2');
+const sob=document.getElementById('soBtn'),s1t=document.getElementById('s1t');
+const vb=document.getElementById('vBtn'),s2t=document.getElementById('s2t');
+const se=document.getElementById('se'),ve=document.getElementById('ve');
+
+function startCd(){
+  let s=300;const el=document.getElementById('tt');el.textContent="05:00";
+  if(cntdwn)clearInterval(cntdwn);
+  cntdwn=setInterval(()=>{if((s=Math.ceil((otpExpires-Date.now())/1000))<=0){clearInterval(cntdwn);el.textContent='00:00';return;}
+    el.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;},1000);
+}
+sob.onclick=()=>{
+  clrE(se);const mob=document.getElementById('mob').value.trim();
+  if(!/^[6-9]\d{9}$/.test(mob)){showE(se,LANG==='te'?'సరైన 10 అంకెల నంబర్ నమోదు చేయండి':'Enter a valid 10-digit mobile number.');return;}
+  goOtp(mob);
+};
+function goOtp(mob){curMob=mob;otpExpires=Date.now()+300000;document.getElementById('dm').textContent=`+91 ${mob}`;s1.classList.add('hid');s2.classList.remove('hid');document.getElementById('oi').value='';startCd();document.getElementById('oi').focus();}
+vb.onclick=()=>{
+  clrE(ve);const otp=document.getElementById('oi').value.trim();
+  if(Date.now()>=otpExpires){showE(ve,LANG==='te'?'OTP గడువు ముగిసింది':'OTP expired. Please resend.');return;}
+  if(otp!=='1234'){showE(ve,LANG==='te'?'తప్పు OTP':'Incorrect OTP. Use demo OTP 1234.');return;}
+  enterApp();
+};
+document.getElementById('rsBtn').onclick=()=>{s2.classList.add('hid');s1.classList.remove('hid');document.getElementById('oi').value='';clrE(ve);clrE(se);if(cntdwn)clearInterval(cntdwn);document.getElementById('tt').textContent='05:00';};
+document.getElementById('demoLaunch').onclick=()=>{document.getElementById('mob').value='9876543210';document.getElementById('rol').value='p';goOtp('9876543210');document.getElementById('oi').value='1234';vb.click();};
+document.getElementById('mob').addEventListener('keydown',e=>{if(e.key==='Enter')sob.click();});
+document.getElementById('oi').addEventListener('keydown',e=>{if(e.key==='Enter')vb.click();});
+document.getElementById('heroFleet').textContent=FLEET.length.toLocaleString('en-IN');document.getElementById('heroHubs').textContent=HUBS.length;
+window.doLogout=()=>{if(liveTmr)clearInterval(liveTmr);location.reload();};
+
+// ═══════════════════════════
+// ENTER APP
+// ═══════════════════════════
+function enterApp(){
+  if(cntdwn)clearInterval(cntdwn);
+  document.getElementById('lsc').style.display='none';
+  const ma=document.getElementById('ma');ma.classList.remove('hid');ma.style.display='flex';
+  document.getElementById("roleNotice").textContent=({p:"Passenger",c:"Conductor",d:"Driver"})[document.getElementById("rol").value]+" · Demo viewer";populateDDs();if(typeof L!=="undefined"){initMap();requestAnimationFrame(()=>map.invalidateSize());}else{document.getElementById("map").innerHTML='<div class="map-offline"><strong>Map connection unavailable</strong><p>Check your internet connection and reload the page. Route searches and estimated fares are still available.</p></div>';document.getElementById('baseStatus').textContent='Map library unavailable';document.getElementById('baseSelect').disabled=true;document.getElementById('baseRetry').textContent='Reload';document.getElementById('baseRetry').onclick=()=>location.reload();}renderList();updateStats();startLive();
+  setLang(LANG);// apply current language
+  document.getElementById('fb').click(); // start with selected route rather than thousands of markers
+  document.getElementById('bsch').placeholder=t('searchPlaceholder');
+}
+
+// ═══════════════════════════
+// DROPDOWNS
+// ═══════════════════════════
+function populateDDs(){
+  const hubs=[...HUBS].sort((a,b)=>a.localeCompare(b));
+  const other=Object.keys(P).filter(p=>!HUBS.includes(p)).sort();
+  ['fs','ts'].forEach((id,i)=>{
+    const sel=document.getElementById(id);sel.innerHTML='';
+    for(const [label,places] of [['District centres & major cities',hubs],['Other existing stops',other]]){
+      const group=document.createElement('optgroup');group.label=label;
+      places.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=HUB_LABELS[p]||p;group.appendChild(o);});sel.appendChild(group);
+    }
+    sel.value=i===0?'Hyderabad (MGBS)':'Warangal';
+  });
+}
+document.getElementById('swp').onclick=()=>{const f=document.getElementById('fs').value,t2=document.getElementById('ts').value;document.getElementById('fs').value=t2;document.getElementById('ts').value=f;};
+document.getElementById('fb').onclick=()=>{
+  const fr=document.getElementById('fs').value,to=document.getElementById('ts').value;
+  const m=ROUTES.filter(r=>r.stops.includes(fr)&&r.stops.includes(to)&&r.stops.indexOf(fr)<r.stops.indexOf(to)).sort((a,b)=>Number(b.from===fr&&b.to===to)-Number(a.from===fr&&a.to===to));
+  if(!m.length){
+    const rev=ROUTES.filter(r=>r.stops.includes(to)&&r.stops.includes(fr)&&r.stops.indexOf(to)<r.stops.indexOf(fr));
+    clearFilter();alert(fr===to?'Choose different source and destination.':rev.length?t('noRoute',to,fr):t('noBus',fr,to));return;
+  }
+  activeRids=m.map(r=>r.id);journey={from:fr,to};fareRouteId=null;selId=null;
+  document.getElementById('dc').classList.add('hid');document.getElementById('nsl').classList.remove('hid');
+  document.getElementById('rc').classList.add('hid');document.getElementById('nslr').classList.remove('hid');
+  stab('bl',document.querySelector('.sbt'));document.getElementById('bsch').value='';
+  syncMarkers();refreshFares();showRouteOnMap(m[0]);
+};
+window.clearFilter=()=>{
+  routeRequest++;mapNotice("Simulated buses · Select a route");
+  activeRids=null;journey=null;fareRouteId=null;selId=null;document.getElementById('dc').classList.add('hid');document.getElementById('nsl').classList.remove('hid');document.getElementById('rc').classList.add('hid');document.getElementById('nslr').classList.remove('hid');stab('bl',document.querySelector('.sbt'));document.getElementById('bsch').value='';renderFareSummary();
+  if(rPoly&&map){map.removeLayer(rPoly);rPoly=null;}
+  sMrks.forEach(m=>map.removeLayer(m));sMrks=[];
+  syncMarkers();
+  renderList('');map?.setView([17.5,79.5],7,{animate:true});
+};
+
+// ═══════════════════════════
+// TABS
+// ═══════════════════════════
+function stab(n,btn){
+  document.querySelectorAll('.sbt').forEach(t2=>t2.classList.remove('on'));
+  document.querySelectorAll('.tbp').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');document.getElementById('tb-'+n).classList.add('on');
+}
+
+// ═══════════════════════════
+// MAP
+// ═══════════════════════════
+// OpenFreeMap hosts OSM-derived vector tiles independently of the blocked OSM raster service.
+const ofmAttribution='<a href="https://openfreemap.org/">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> · Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const basemaps=[
+ {name:'OpenFreeMap Streets',style:'https://tiles.openfreemap.org/styles/liberty'},
+ {name:'OpenFreeMap Light',style:'https://tiles.openfreemap.org/styles/positron'},
+ {name:'CARTO Streets',url:'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}
+];
+let baseLayer=null,baseGeneration=0,baseTimer=null,cartoKey='',baseCredit='';
+function installBasemap(){
+ const status=document.getElementById('baseStatus'),select=document.getElementById('baseSelect');
+ function removeBase(){
+   if(baseCredit){map.attributionControl.removeAttribution(baseCredit);baseCredit='';}
+   if(baseLayer){try{baseLayer.off();if(map.hasLayer(baseLayer))map.removeLayer(baseLayer);}catch(e){console.warn('Basemap cleanup:',e);}baseLayer=null;}
+ }
+ function activate(index,allowFallback=true){
+   if(index===2&&!cartoKey){
+     cartoKey=(window.prompt('Enter your free CARTO Basemaps API key (carto.com/basemaps/apikey/):')||'').trim();
+     if(!cartoKey){select.value='0';status.textContent='CARTO requires an API key. Choose OpenFreeMap or enter a key.';return;}
+   }
+   const generation=++baseGeneration;
+   clearTimeout(baseTimer);removeBase();
+   const provider=basemaps[index];select.value=String(index);
+   status.textContent='Loading '+provider.name+'…';
+   let ready=false,ended=false,errors=0,tilesSeen=false;
+   function fail(reason){
+     if(generation!==baseGeneration||ended)return;
+     ended=true;clearTimeout(baseTimer);
+     if(index===0&&allowFallback){setTimeout(()=>{if(generation===baseGeneration)activate(1,false);},0);return;}
+     removeBase();
+     status.textContent=reason+' Try Retry, a different network, or CARTO with a key.';
+   }
+   function success(){if(generation!==baseGeneration||ended)return;ready=true;clearTimeout(baseTimer);status.textContent=provider.name+' · Map loaded';}
+   baseTimer=setTimeout(()=>{if(!ready)fail('Map did not load.');},20000);
+   try{
+     if(provider.style){
+       if(!window.maplibregl||typeof L.maplibreGL!=='function')throw new Error('MapLibre could not load.');
+       if(typeof maplibregl.supported==='function'&&!maplibregl.supported())throw new Error('WebGL is unavailable. Enable browser graphics acceleration.');
+       baseLayer=L.maplibreGL({style:provider.style,interactive:false,attributionControl:false});
+       baseLayer.addTo(map);
+       map.attributionControl.addAttribution(ofmAttribution);baseCredit=ofmAttribution;
+       const gl=baseLayer.getMaplibreMap();
+       gl.on('sourcedata',e=>{if(e.sourceDataType==='content'&&e.tile?.state==='loaded')tilesSeen=true;});
+       gl.on('idle',()=>{if(generation===baseGeneration&&gl.isStyleLoaded()&&gl.areTilesLoaded()&&(errors===0||tilesSeen))success();});
+       gl.on('error',e=>{
+         if(generation!==baseGeneration||ended)return;
+         errors++;console.warn('MapLibre map error:',e.error||e);
+         if(!ready&&errors>=3)fail('Vector map requests failed.');
+         else if(ready)status.textContent='Some map data could not load. Retry if roads are missing.';
+       });
+     }else{
+       let loaded=0,failed=0;
+       baseLayer=L.tileLayer(provider.url+'?key='+encodeURIComponent(cartoKey),{maxZoom:19,attribution:provider.attribution});
+       baseLayer.on('loading',()=>{loaded=0;failed=0;clearTimeout(baseTimer);baseTimer=setTimeout(()=>{if(!loaded)fail('CARTO did not return map tiles.');},20000);});
+       baseLayer.on('tileload',()=>{loaded++;success();});
+       baseLayer.on('tileerror',()=>{failed++;if(failed>=3&&!loaded)fail('CARTO tile requests failed. Check your API key.');});
+       baseLayer.on('load',()=>{if(!loaded&&failed)fail('CARTO could not load tiles. Check your API key.');});
+       baseLayer.addTo(map);
+     }
+   }catch(e){console.warn('Basemap error:',e);fail(e.message||'Map initialization failed.');}
+ }
+ select.onchange=()=>activate(Number(select.value));
+ document.getElementById('baseRetry').onclick=()=>activate(Number(select.value));
+ activate(0);
+}
+function initMap(){
+  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([17.5,79.5],7);
+  installBasemap();
+  L.control.zoom({position:'bottomleft'}).addTo(map);
+  syncMarkers();
+}
+let hubMarkers=[];
+function syncMarkers(){
+ if(!map)return;
+ Object.values(markers).forEach(m=>map.removeLayer(m));markers={};
+ hubMarkers.forEach(m=>map.removeLayer(m));hubMarkers=[];
+ if(activeRids){const allowed=new Set(activeRids);FLEET.filter(b=>allowed.has(b.r.id)).forEach(addMrk);}
+ else HUBS.forEach(city=>{
+  const m=L.circleMarker(P[city],{radius:5,color:'#0d6efd',fillColor:'#fff',fillOpacity:1,weight:2}).addTo(map).bindTooltip(HUB_LABELS[city]||city);
+  m.on('click',()=>{document.getElementById('fs').value=city;});hubMarkers.push(m);
+ });
+}
+function mkrHTML(b){
+  const p=pct(b);
+  const bc=b.status==='moving'?'#198754':b.status==='stopped'?'#d97706':'#dc2626';
+  const bg=p<60?'#dbeafe':p<85?'#fef9c3':'#fee2e2';
+  return `<div style="width:34px;height:34px;border-radius:50%;background:${bg};border:2.5px solid ${bc};display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer;position:relative;">🚌<div style="position:absolute;inset:-5px;border-radius:50%;border:2px solid ${bc};opacity:0.25;animation:blink 2s infinite;"></div></div>`;
+}
+function addMrk(b){
+  const d=LD[b.id];
+  const ico=L.divIcon({html:mkrHTML(b),className:'',iconSize:[34,34],iconAnchor:[17,17]});
+  const m=L.marker([d.lat,d.lng],{icon:ico,zIndexOffset:100}).addTo(map).on('click',()=>selBus(b.id));
+  m.bindTooltip(`<div style="line-height:1.5;min-width:150px"><b style="color:var(--ac)">${b.id} · ${b.r.num}</b><br>${b.r.from} → ${b.r.to}<br>👥 ${d.pax}/${b.cap} ${LANG==='te'?'ప్రయాణికులు':'passengers'}</div>`,{className:'lttd',sticky:true,offset:[10,0]});
+  markers[b.id]=m;
+}
+function updMrk(b){
+  const d=LD[b.id],m=markers[b.id];if(!m)return;
+  m.setLatLng([d.lat,d.lng]);
+  m.setIcon(L.divIcon({html:mkrHTML(b),className:'',iconSize:[34,34],iconAnchor:[17,17]}));
+  m.setOpacity(!activeRids||activeRids.includes(b.r.id)?1:0.15);
+  m.setTooltipContent(`<b>${b.id} · ${b.r.num}</b><br>${b.r.from} → ${b.r.to}<br>👥 ${d.pax}/${b.cap}`);
+}
+const roadCache=new Map();
+let routeRequest=0;
+function mapNotice(msg){document.getElementById('mapNotice').textContent=msg;}
+function roadPosition(b){
+  const d=LD[b.id], road=roadCache.get(b.r.id);
+  if(!road)return;
+  const leg=road[d.si]; if(!leg||!leg.length)return;
+  const target=Math.max(0,Math.min(1,d.progress||0))*leg[leg.length-1].dist;
+  let lo=0,hi=leg.length-1;
+  while(lo<hi){const mid=(lo+hi)>>1;if(leg[mid].dist<target)lo=mid+1;else hi=mid;}
+  const a=leg[Math.max(0,lo-1)],z=leg[lo],f=(target-a.dist)/Math.max(0.000001,z.dist-a.dist);
+  d.lat=a.lat+(z.lat-a.lat)*f;d.lng=a.lng+(z.lng-a.lng)*f;
+}
+async function loadRoad(r,coords){
+  if(roadCache.has(r.id))return roadCache.get(r.id);
+  const url='https://router.project-osrm.org/route/v1/driving/'+coords.map(c=>c[1]+','+c[0]).join(';')+'?overview=false&steps=true&geometries=geojson';
+  const response=await fetch(url,{signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('Routing unavailable');
+  const data=await response.json();if(data.code!=='Ok'||!data.routes?.[0])throw Error('No road route');
+  const legs=data.routes[0].legs.map(l=>{let dist=0,prev=null;return l.steps.flatMap(st=>st.geometry.coordinates).map(([lng,lat])=>{if(prev)dist+=dkm(prev,[lat,lng]);prev=[lat,lng];return {lat,lng,dist};});});
+  if(legs.length!==coords.length-1||legs.some(l=>!l.length))throw Error('Incomplete route');
+  roadKmCache.set(r.id,data.routes[0].legs.map(l=>l.distance/1000));roadCache.set(r.id,legs);refreshFares();return legs;
+}
+async function showRouteOnMap(r){
+  const request=++routeRequest;
+  if(!map){mapNotice('Map unavailable · Estimated fares still available');return;}
+  if(rPoly)map.removeLayer(rPoly);
+  sMrks.forEach(m=>map.removeLayer(m));sMrks=[];
+  const coords=r.stops.map(s=>P[s]).filter(Boolean);
+  if(coords.length<2)return;
+  rPoly=null; mapNotice('Loading road route… · Simulated buses');
+  const j=journeyFor(r);
+  coords.forEach((c,i)=>{
+    if(i<j.a||i>j.z)return;
+    const sm=L.circleMarker(c,{radius:6,color:'#0d6efd',fillColor:'#fff',fillOpacity:1,weight:2}).addTo(map)
+      .bindTooltip(`<b style="color:#0d6efd">${r.stops[i]}</b>`,{direction:'top',className:'lttd'});
+    sMrks.push(sm);
+  });
+  map.fitBounds(L.latLngBounds(coords.slice(j.a,j.z+1)),{padding:[40,60]});
+  try{
+    const legs=await loadRoad(r,coords);
+    if(request!==routeRequest)return;
+    rPoly=L.polyline(legs.slice(j.a,j.z).flatMap(l=>l.map(p=>[p.lat,p.lng])),{color:'#0d6efd',weight:5,opacity:0.85}).addTo(map);
+    map.fitBounds(rPoly.getBounds(),{padding:[40,60]});
+    FLEET.filter(b=>b.r.id===r.id).forEach(b=>{roadPosition(b);updMrk(b);});
+    mapNotice('Real road route · Simulated buses');
+  }catch(e){if(request===routeRequest)mapNotice('Road routing unavailable. Showing real map and stops only.');}
+
+}
+
+// ═══════════════════════════
+// SELECT BUS
+// ═══════════════════════════
+function selBus(id){
+  selId=id;
+  document.querySelectorAll('.bi').forEach(e=>e.classList.remove('on'));
+  const el=document.getElementById('bi-'+id);if(el)el.classList.add('on');
+  document.querySelectorAll('.sbt').forEach((tb,i)=>tb.classList.toggle('on',i===1));
+  document.querySelectorAll('.tbp').forEach((p,i)=>p.classList.toggle('on',i===1));
+  document.getElementById('nsl').classList.add('hid');document.getElementById('dc').classList.remove('hid');
+  document.getElementById('nslr').classList.add('hid');document.getElementById('rc').classList.remove('hid');
+  const b=FLEET.find(x=>x.id===id);if(!b)return;
+  if(!journey||!activeRids?.includes(b.r.id)){journey={from:b.r.from,to:b.r.to};activeRids=[b.r.id];syncMarkers();}
+  fareRouteId=b.r.id;refreshFares();showRouteOnMap(b.r);
+  if(markers[id])markers[id].openTooltip();
+}
+
+// ═══════════════════════════
+// DETAIL
+// ═══════════════════════════
+function renderDetail(b){
+  const d=LD[b.id],pa=d.pax,ca=b.cap,pc=Math.round(pa/ca*100);
+  const col=pcol(pc),cls=pcls(pc);
+  document.getElementById('dp').textContent=pa;document.getElementById('dp').style.color=col;
+  document.getElementById('dof').textContent=`/ ${ca}`;
+  document.getElementById('dpf').style.width=pc+'%';document.getElementById('dpf').style.background=col;
+  const bdg=document.getElementById('dbdg');bdg.textContent=plbl(pc);
+  bdg.className=`cbdg c${cls}`;
+  const sg=document.getElementById('dsg');sg.innerHTML='';
+  for(let i=0;i<ca;i++){const s=document.createElement('div');s.className='se'+(i<pa?` oc${cls==='h'?' hi':''}`:' ');sg.appendChild(s);}
+  document.getElementById('dnum').textContent=b.id;document.getElementById('dtyp').textContent=b.type;
+  document.getElementById('dspd').textContent=d.spd+' km/h';
+  document.getElementById('dzn').textContent=t(d.spd>50?'highway':'cityZone');
+  const nxt=b.r.stops[Math.min(d.si+1,b.r.stops.length-1)];
+  document.getElementById('dnxt').textContent=nxt;
+  document.getElementById('deta').textContent=t('etaMin',Math.floor(Math.random()*8)+2);
+  document.getElementById('dst').textContent=t(b.status==='moving'?'moving':b.status==='stopped'?'stopped':'delayed');
+  document.getElementById('dsch').textContent=t(b.status==='delayed'?'lateBy':'onTime');
+  document.getElementById('dfr').textContent=b.r.from;document.getElementById('dto').textContent=b.r.to;
+  document.getElementById('dds').textContent=b.r.dist;document.getElementById('dkm').textContent=t('kmTotal',(roadKmCache.get(b.r.id)?.reduce((a,b)=>a+b,0)??b.r.km).toFixed(1));
+  const f=fareFor(b.r,b.type);
+  document.getElementById('dfare').textContent=rupees(f.price);
+  document.getElementById('dfareJourney').textContent=`${f.from} → ${f.to}`;
+  document.getElementById('dfareCalc').textContent=`${f.km.toFixed(1)} km × ₹${f.rate.toFixed(2)}/km · ${fareSource(f)} · ${LANG==='te'?'కనీస ఛార్జీ':'Minimum fare'} ₹${MIN_FARE}`;
+  renderStops(b,d.si);
+}
+function renderStops(b,ci){
+  document.getElementById('rtt').textContent=t('routeStops',b.r.num,b.r.from,b.r.to);
+  const sl=document.getElementById('stl');sl.innerHTML='';
+  b.r.stops.forEach((s,i)=>{
+    const dn=i<ci,nw=i===ci,lst=i===b.r.stops.length-1;
+    const eta=i>ci?t('etaMin',(i-ci)*(3+Math.floor(Math.random()*4))):'';
+    const prev=b.r.stops[Math.max(0,i-1)];
+    const dk=(P[s]&&P[prev]&&i>0)?t('kmFromPrev',dkm(P[prev],P[s]).toFixed(0)):'';
+    sl.innerHTML+=`<div class="str"><div class="stsp"><div class="stc ${dn?'dn':nw?'nw':''}"></div>${!lst?`<div class="stln ${dn?'dn':''}"></div>`:''}</div><div class="stb"><div class="stn ${dn?'dn':nw?'nw':''}">${s}${nw?' <span style="color:var(--ac);font-size:0.75rem">'+t('stopHere')+'</span>':''}</div>${dk||eta?`<div class="std">${dk}${eta?' · '+eta:''}</div>`:''}</div></div>`;
+  });
+}
+
+// ═══════════════════════════
+// BUS LIST
+// ═══════════════════════════
+function renderList(filter='',rids=null){
+  const bl=document.getElementById('blist'),q=(filter||'').toLowerCase();
+  const buses=FLEET.filter(b=>{
+    if(rids&&!rids.includes(b.r.id))return false;
+    if(!q)return true;
+    return b.id.toLowerCase().includes(q)||b.r.num.toLowerCase().includes(q)||
+      b.r.from.toLowerCase().includes(q)||b.r.to.toLowerCase().includes(q)||
+      b.r.stops.some(s=>s.toLowerCase().includes(q))||b.r.dist.toLowerCase().includes(q);
+  });
+  const listLimit=100;
+  const scroll=bl.scrollTop;const focusedId=bl.contains(document.activeElement)?document.activeElement.id:null;
+  bl.innerHTML='';
+  const note=document.createElement('div');note.className='list-note';
+  note.textContent=buses.length>listLimit?`${buses.length.toLocaleString('en-IN')} ${LANG==='te'?'బస్సులు · మొదటి 100':'buses · showing first 100. Choose a route or search a bus ID.'}`:`${buses.length} ${LANG==='te'?'బస్సులు':'buses found'}`;
+  bl.appendChild(note);
+  buses.slice(0,listLimit).forEach(b=>{
+    const d=LD[b.id],pc=pct(b),oc=pcls(pc);
+    const fillC=oc==='l'?'#3b82f6':oc==='m'?'#f59e0b':'#ef4444';
+    const stLabel=t(b.status==='moving'?'moving':b.status==='stopped'?'stopped':'delayed');
+    const el=document.createElement('div');el.className='bi'+(selId===b.id?' on':'');el.id='bi-'+b.id;
+    el.onclick=()=>selBus(b.id);el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`${b.id} ${b.r.from} to ${b.r.to}`);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selBus(b.id);}};
+    el.innerHTML=`<div class="bav">🚌</div>
+      <div class="bin">
+        <div class="bnum">${b.id} · <span>${b.r.num}</span></div>
+        <div class="brn">${b.r.from} → ${b.r.to}</div>
+        <div class="bdc">${b.type} · ${b.r.generated?(LANG==='te'?'నేరుగా':'Direct demo service'):b.r.dist}</div><div class="fare-tag">${fareLabel()}: ${fareText(fareFor(b.r,b.type))}</div>
+      </div>
+      <div class="brt">
+        <div class="bst ${b.status}">${stLabel}</div>
+        <div class="ob"><div class="obt"><div class="obf" style="width:${pc}%;background:${fillC}"></div></div><span class="obn">${pc}%</span></div>
+      </div>`;
+    bl.appendChild(el);
+  });
+  bl.scrollTop=scroll;if(focusedId)document.getElementById(focusedId)?.focus({preventScroll:true});
+}
+window.fbuses=v=>renderList(v,activeRids);
+
+// ═══════════════════════════
+// STATS
+// ═══════════════════════════
+function updateStats(){
+  const tot=FLEET.reduce((s,b)=>s+LD[b.id].pax,0);
+  const avg=Math.round(FLEET.reduce((s,b)=>s+pct(b),0)/FLEET.length);
+  document.getElementById('sb2').textContent=FLEET.length.toLocaleString('en-IN');
+  document.getElementById('sp2').textContent=tot.toLocaleString('en-IN');
+  document.getElementById('so2').textContent=avg+'%';
+}
+
+// ═══════════════════════════
+// LIVE SIMULATION
+// ═══════════════════════════
+function startLive(){
+  liveTmr=setInterval(()=>{
+    FLEET.forEach(b=>{
+      const d=LD[b.id];
+      d.pax=Math.max(1,Math.min(b.cap,d.pax+Math.floor(Math.random()*5)-2));
+      if(b.status==='moving'){
+        d.spd=Math.max(10,Math.min(70,d.spd+Math.floor(Math.random()*8)-4));
+        const fc=P[b.r.stops[d.si]]||[17.5,79.5];
+        const tc=P[b.r.stops[Math.min(d.si+1,b.r.stops.length-1)]]||fc;
+        d.progress+=d.spd*3/3600/Math.max(0.01,roadCache.get(b.r.id)?.[d.si]?.at(-1)?.dist || dkm(fc,tc));
+        if(d.progress>=1){d.si++;d.progress=0;if(d.si>=b.r.stops.length-1){d.si=0;}}
+        const a=P[b.r.stops[d.si]],z=P[b.r.stops[d.si+1]];
+        d.lat=a[0]+(z[0]-a[0])*d.progress;d.lng=a[1]+(z[1]-a[1])*d.progress;
+      }
+      roadPosition(b);updMrk(b);
+    });
+    updateStats();
+    renderList(document.getElementById('bsch').value,activeRids);
+    if(selId){const b=FLEET.find(x=>x.id===selId);if(b){renderDetail(b);const d=LD[selId];if(markers[selId])markers[selId].setLatLng([d.lat,d.lng]);}}
+  },3000);
+}
+</script>
+</body>
+</html>
